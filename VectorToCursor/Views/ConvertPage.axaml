@@ -1,0 +1,200 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+             xmlns:controls="using:VectorToCursor.Views.Controls"
+             xmlns:views="using:VectorToCursor.Views"
+             xmlns:vm="using:VectorToCursor.ViewModels"
+             x:Class="VectorToCursor.Views.ConvertPage"
+             x:DataType="vm:ConvertViewModel"
+             Background="Transparent"
+             DragDrop.AllowDrop="True" DragDrop.DragEnter="Page_DragOver" DragDrop.DragOver="Page_DragOver" DragDrop.DragLeave="Page_DragLeave" DragDrop.Drop="Page_Drop">
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer Classes="pageScroller" Classes.hasFiles="{Binding HasFiles}">
+            <Grid Classes="page" RowDefinitions="Auto,*" RowSpacing="20">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="pageTitle" Text="SVG to cursor"/>
+                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Set where each cursor points, then save it as a .cur file, or as .ani when the SVG is animated."/>
+                </StackPanel>
+
+                <Panel Grid.Row="1" Classes="dropZone dropTarget" IsVisible="{Binding IsEmpty}">
+                    <Rectangle Classes="dashedOutline" StrokeDashArray="4,3"/>
+                    <StackPanel Margin="24" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <ic:FluentIcon Classes="dropIcon" Icon="ArrowUpload" FontSize="40"/>
+                        <TextBlock Classes="subtitle" Text="Drop SVG files here" TextAlignment="Center"/>
+                        <TextBlock Classes="secondary" Text="One file or a whole cursor set. You set the hotspot of each one next." TextWrapping="Wrap" TextAlignment="Center"/>
+                        <Button Classes="accent" Margin="0,8,0,0" HorizontalAlignment="Center" Content="Choose files" Command="{Binding ChooseFilesCommand}"/>
+                        <TextBlock Classes="caption secondary" Margin="0,8,0,0" Text="Everything runs in your browser. Your files are never uploaded." TextWrapping="Wrap" TextAlignment="Center" IsVisible="{Binding !PlatformFeatures.HasLocalFiles}"/>
+                    </StackPanel>
+                </Panel>
+
+                <DockPanel Grid.Row="1" Classes="workspace" IsVisible="{Binding HasFiles}">
+                    <Grid Classes="filesPane" RowDefinitions="Auto,*" RowSpacing="8">
+                        <TextBlock Classes="subtitle" Text="SVG files"/>
+                        <ScrollViewer Grid.Row="1" Classes="filesScroller">
+                            <StackPanel Classes="filesStrip">
+                                <ListBox Classes="files" ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}" ItemContainerTheme="{StaticResource FileCardTheme}" AutomationProperties.Name="SVG files">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Classes="filesPanel"/>
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CursorFileViewModel">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="12,12,8,12">
+                                                <Border Classes="fileThumb">
+                                                    <Panel>
+                                                        <controls:ArtworkView Width="32" Height="32" Artwork="{Binding Artwork}" FrameRate="{Binding $parent[ListBox].((vm:ConvertViewModel)DataContext).FrameRate}"/>
+                                                        <ic:FluentIcon Icon="ErrorCircle" IconVariant="Filled" FontSize="20" Foreground="{DynamicResource SystemFillColorCriticalBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding HasProblem}"/>
+                                                    </Panel>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"/>
+                                                    <TextBlock Classes="caption secondary" Classes.caution="{Binding NeedsHotspot}" Classes.error="{Binding HasProblem}" Text="{Binding Status}" TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="2" Theme="{StaticResource SubtleIconButtonTheme}" VerticalAlignment="Center"
+                                                        ToolTip.Tip="Remove" AutomationProperties.Name="{Binding Name, StringFormat='Remove {0}'}"
+                                                        Command="{Binding $parent[ListBox].((vm:ConvertViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}">
+                                                    <ic:FluentIcon Icon="Dismiss" FontSize="16"/>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <Panel Classes="addTile dropTarget">
+                                    <Rectangle Classes="dashedOutline" StrokeDashArray="4,3"/>
+                                    <Grid ColumnDefinitions="48,*,Auto" ColumnSpacing="12" Margin="12,8">
+                                        <ic:FluentIcon Classes="dropIcon" Icon="ArrowUpload" FontSize="24" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Add SVG files" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Classes="caption secondary wideOnly" Text="Or drop them here" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" VerticalAlignment="Center" Content="Browse" Command="{Binding ChooseFilesCommand}"/>
+                                    </Grid>
+                                </Panel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <ScrollViewer Classes="editorScroller">
+                        <StackPanel Classes="editor" Spacing="8">
+                            <StackPanel>
+                                <TextBlock Classes="subtitle" Text="{Binding SelectedFile.Name}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Classes="caption secondary" Text="{Binding SelectedFile.Details}" TextWrapping="Wrap"/>
+                            </StackPanel>
+
+                            <ui:FAInfoBar IsOpen="True" IsClosable="False" Severity="Error" Title="This SVG can't be converted" Message="{Binding SelectedFile.Problem}" IsVisible="{Binding SelectedFile.HasProblem, FallbackValue=False}"/>
+
+                            <Border Classes="editorCard" IsVisible="{Binding SelectedFile.IsUsable, FallbackValue=False}">
+                                <Grid ColumnDefinitions="5*,6*" RowDefinitions="Auto,Auto">
+                                    <StackPanel Classes="hotspotPane" Spacing="8">
+                                        <controls:SquareDecorator Margin="0,0,0,4">
+                                            <Border CornerRadius="6" ClipToBounds="True">
+                                                <Panel>
+                                                    <controls:Checkerboard/>
+                                                    <controls:ArtworkView Artwork="{Binding SelectedFile.Artwork}" FrameRate="{Binding FrameRate}"/>
+                                                    <controls:HotspotCanvas File="{Binding SelectedFile}" AutomationProperties.Name="Hotspot" AutomationProperties.HelpText="Use the arrow keys to move the hotspot"/>
+                                                    <Border Classes="hotspotHint" IsHitTestVisible="False" IsVisible="{Binding SelectedFile.NeedsHotspot, FallbackValue=False}">
+                                                        <TextBlock Text="Click where this cursor points" TextWrapping="Wrap"/>
+                                                    </Border>
+                                                </Panel>
+                                            </Border>
+                                        </controls:SquareDecorator>
+                                        <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="8">
+                                            <TextBlock Text="X" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="1" AutomationProperties.Name="Hotspot X in SVG units" PlaceholderText="Not set" Text="{Binding SelectedFile.HotspotXText}" Classes.error="{Binding SelectedFile.HasHotspotXError, FallbackValue=False}" LostFocus="HotspotBox_LostFocus"/>
+                                            <TextBlock Grid.Column="2" Text="Y" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Column="3" AutomationProperties.Name="Hotspot Y in SVG units" PlaceholderText="Not set" Text="{Binding SelectedFile.HotspotYText}" Classes.error="{Binding SelectedFile.HasHotspotYError, FallbackValue=False}" LostFocus="HotspotBox_LostFocus"/>
+                                        </Grid>
+                                        <TextBlock Classes="caption error" TextWrapping="Wrap" Text="{Binding SelectedFile.HotspotError}" IsVisible="{Binding SelectedFile.HotspotError, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"/>
+                                        <TextBlock Classes="caption secondary" TextWrapping="Wrap" Text="Click or drag to set the hotspot. It snaps to the corners, edges and center of the artwork."/>
+                                        <TextBlock Classes="caption secondary wideOnly" TextWrapping="Wrap" Text="The arrow keys nudge it, and with Shift by a tenth as much."/>
+                                    </StackPanel>
+
+                                    <StackPanel Classes="previewPane" Spacing="8">
+                                        <Grid ColumnDefinitions="*,Auto,Auto">
+                                            <TextBlock Classes="strong" Text="Actual size" VerticalAlignment="Center"/>
+                                            <RadioButton Grid.Column="1" Name="LightGroundOption" Theme="{StaticResource IconOptionTheme}" GroupName="PreviewGround" ToolTip.Tip="Light background" AutomationProperties.Name="Light background" IsCheckedChanged="GroundOption_IsCheckedChanged">
+                                                <ic:FluentIcon Icon="WeatherSunny" FontSize="16"/>
+                                            </RadioButton>
+                                            <RadioButton Grid.Column="2" Name="DarkGroundOption" Theme="{StaticResource IconOptionTheme}" GroupName="PreviewGround" ToolTip.Tip="Dark background" AutomationProperties.Name="Dark background" IsCheckedChanged="GroundOption_IsCheckedChanged">
+                                                <ic:FluentIcon Icon="WeatherMoon" FontSize="16"/>
+                                            </RadioButton>
+                                        </Grid>
+                                        <ThemeVariantScope Name="PreviewGround">
+                                            <Border Classes="previewGround">
+                                                <ItemsControl ItemsSource="{Binding Previews}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel ItemSpacing="12" LineSpacing="12"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:SizePreview">
+                                                            <views:SizePreviewView Artwork="{Binding $parent[ItemsControl].((vm:ConvertViewModel)DataContext).SelectedFile.Artwork}"
+                                                                                   FrameRate="{Binding $parent[ItemsControl].((vm:ConvertViewModel)DataContext).FrameRate}"/>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Border>
+                                        </ThemeVariantScope>
+                                        <TextBlock Classes="caption secondary wideOnly" TextWrapping="Wrap" Text="Hover one to try it as your pointer."/>
+                                        <TextBlock Classes="caption secondary" TextWrapping="Wrap" Text="The numbers are the hotspot in pixels."/>
+                                        <HyperlinkButton Padding="0" Content="Change sizes" Command="{Binding ChangeSizesCommand}"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <Panel Grid.Row="1" IsVisible="{Binding HasFiles}">
+            <Border Classes="commandBar">
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock Classes="caption secondary commandSummary" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    <StackPanel Classes="commands">
+                        <Button Command="{Binding SaveSelectedCommand}" IsVisible="{Binding CanSaveSelected}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ic:FluentIcon Classes="buttonIcon" Icon="Save"/>
+                                <TextBlock Text="{Binding SaveSelectedLabel}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="accent" IsVisible="{Binding !IsSaving}" IsEnabled="{Binding HasUsableFiles}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ic:FluentIcon Classes="buttonIcon" Icon="Share"/>
+                                <TextBlock Text="Save all"/>
+                                <ic:FluentIcon Icon="ChevronDown" FontSize="12"/>
+                            </StackPanel>
+                            <Button.Flyout>
+                                <ui:FAMenuFlyout Placement="TopEdgeAlignedRight">
+                                    <ui:FAMenuFlyoutItem Text="Next to the SVG files" Command="{Binding SaveNextToSvgFilesCommand}" IsVisible="{Binding PlatformFeatures.HasLocalFiles}">
+                                        <ui:FAMenuFlyoutItem.IconSource>
+                                            <ic:FluentIconSource Icon="DocumentFolder"/>
+                                        </ui:FAMenuFlyoutItem.IconSource>
+                                    </ui:FAMenuFlyoutItem>
+                                    <ui:FAMenuFlyoutItem Text="Choose a folder" Command="{Binding SaveToFolderCommand}" IsVisible="{Binding PlatformFeatures.CanPickFolders}">
+                                        <ui:FAMenuFlyoutItem.IconSource>
+                                            <ic:FluentIconSource Icon="Folder"/>
+                                        </ui:FAMenuFlyoutItem.IconSource>
+                                    </ui:FAMenuFlyoutItem>
+                                    <ui:FAMenuFlyoutItem Text="ZIP archive" Command="{Binding SaveAsZipCommand}">
+                                        <ui:FAMenuFlyoutItem.IconSource>
+                                            <ic:FluentIconSource Icon="FolderZip"/>
+                                        </ui:FAMenuFlyoutItem.IconSource>
+                                    </ui:FAMenuFlyoutItem>
+                                </ui:FAMenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button Content="Cancel" Command="{Binding CancelSavingCommand}" IsVisible="{Binding IsSaving}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <ProgressBar Classes="savingProgress" Maximum="1" Value="{Binding SavedFraction}" IsVisible="{Binding IsSaving}"/>
+        </Panel>
+    </Grid>
+
+</UserControl>

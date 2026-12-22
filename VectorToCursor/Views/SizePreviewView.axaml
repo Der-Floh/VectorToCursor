@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:VectorToCursor.Views.Controls"
+             xmlns:vm="using:VectorToCursor.ViewModels"
+             x:Class="VectorToCursor.Views.SizePreviewView"
+             x:DataType="vm:SizePreview"
+             x:Name="Root"
+             Background="Transparent"
+             VerticalAlignment="Bottom">
+
+    <StackPanel>
+        <controls:ArtworkView ImageSize="{Binding Size}" Artwork="{Binding #Root.Artwork}" FrameRate="{Binding #Root.FrameRate}" HorizontalAlignment="Left" Margin="0,0,0,4"/>
+        <TextBlock Classes="caption" Text="{Binding SizeText}"/>
+        <TextBlock Classes="caption" Text="{Binding HotspotText}"/>
+    </StackPanel>
+
+</UserControl>

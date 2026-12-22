@@ -8,13 +8,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
-    <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\VectorToCursor\VectorToCursor.csproj" />
+    <ProjectReference Include="..\VectorToCursor.Desktop\VectorToCursor.Desktop.csproj" />
   </ItemGroup>
 
   <ItemGroup>

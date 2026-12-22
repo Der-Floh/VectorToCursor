@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+             xmlns:vm="using:VectorToCursor.ViewModels"
+             x:Class="VectorToCursor.Views.OutputPage"
+             x:DataType="vm:OutputViewModel">
+
+    <ScrollViewer>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1064"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Classes="page" Spacing="4">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="pageTitle" Text="Output"/>
+                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Applies to every cursor you save. The defaults suit almost all of them."/>
+                </StackPanel>
+
+                <TextBlock Classes="sectionHeader" Text="Images"/>
+                <ui:FASettingsExpanderItem Classes="card" Content="Sizes" Description="Windows shows the one that fits the user's pointer size. Each is drawn from the SVG, never scaled down">
+                    <ui:FASettingsExpanderItem.IconSource>
+                        <ic:FluentIconSource Icon="ResizeImage"/>
+                    </ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASettingsExpanderItem.Footer>
+                        <WrapPanel ItemSpacing="8" LineSpacing="8">
+                            <ItemsControl ItemsSource="{Binding Sizes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel ItemSpacing="8" LineSpacing="8"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SizeChoice">
+                                        <ToggleButton Classes="sizeChip" Content="{Binding Size}" IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Label}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBox Width="76" PlaceholderText="Other" Text="{Binding CustomSizeText}" Classes.error="{Binding HasCustomSizeError}" ToolTip.Tip="Any size from 1 to 256 pixels" AutomationProperties.Name="Another size from 1 to 256 pixels">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding AddCustomSizeCommand}"/>
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                                <Button Theme="{StaticResource SubtleIconButtonTheme}" ToolTip.Tip="Add this size" AutomationProperties.Name="Add this size" Command="{Binding AddCustomSizeCommand}">
+                                    <ic:FluentIcon Icon="Add" FontSize="16"/>
+                                </Button>
+                            </StackPanel>
+                        </WrapPanel>
+                    </ui:FASettingsExpanderItem.Footer>
+                </ui:FASettingsExpanderItem>
+                <ui:FASettingsExpanderItem Classes="card" Content="Image format" Description="Automatic uses BMP, which every program can read, and PNG for animations that are too large for it">
+                    <ui:FASettingsExpanderItem.IconSource>
+                        <ic:FluentIconSource Icon="Image"/>
+                    </ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASettingsExpanderItem.Footer>
+                        <ComboBox Classes="settingsControl" AutomationProperties.Name="Image format" ItemsSource="{Binding ImageFormats}" SelectedItem="{Binding SelectedImageFormat}"/>
+                    </ui:FASettingsExpanderItem.Footer>
+                </ui:FASettingsExpanderItem>
+                <ui:FAInfoBar IsOpen="True" IsClosable="False" Severity="Warning" Title="BMP is too large for animated cursors at these sizes" Message="{Binding BmpWarning}" IsVisible="{Binding HasBmpWarning}"/>
+                <ui:FASettingsExpanderItem Classes="card" Content="Edge color" Description="Gives transparent pixels around the artwork its edge color, so Windows draws no dark fringe when it scales the cursor. 0 turns it off">
+                    <ui:FASettingsExpanderItem.IconSource>
+                        <ic:FluentIconSource Icon="Color"/>
+                    </ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASettingsExpanderItem.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ui:FANumberBox Width="120" AutomationProperties.Name="Width of the edge color in percent of the cursor size"
+                                            Value="{Binding BleedPercent}" Minimum="{x:Static vm:OutputViewModel.MinimumBleedPercent}" Maximum="{x:Static vm:OutputViewModel.MaximumBleedPercent}"
+                                            SmallChange="1" SpinButtonPlacementMode="Inline"/>
+                            <TextBlock Text="% of the size" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ui:FASettingsExpanderItem.Footer>
+                </ui:FASettingsExpanderItem>
+
+                <TextBlock Classes="sectionHeader" Text="Animation"/>
+                <ui:FASettingsExpanderItem Classes="card" Content="Frame rate" Description="For .ani files. Windows counts in 60ths of a second, so only these rates play evenly">
+                    <ui:FASettingsExpanderItem.IconSource>
+                        <ic:FluentIconSource Icon="Timer"/>
+                    </ui:FASettingsExpanderItem.IconSource>
+                    <ui:FASettingsExpanderItem.Footer>
+                        <ComboBox Classes="settingsControl" AutomationProperties.Name="Frame rate" ItemsSource="{Binding FrameRates}" SelectedItem="{Binding SelectedFrameRate}"/>
+                    </ui:FASettingsExpanderItem.Footer>
+                </ui:FASettingsExpanderItem>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+
+</UserControl>

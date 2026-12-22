@@ -1,4 +1,6 @@
 <Solution>
+  <Project Path="VectorToCursor.Browser/VectorToCursor.Browser.csproj" />
+  <Project Path="VectorToCursor.Desktop/VectorToCursor.Desktop.csproj" />
   <Project Path="VectorToCursor.Tests/VectorToCursor.Tests.csproj" />
   <Project Path="VectorToCursor/VectorToCursor.csproj" />
 </Solution>
