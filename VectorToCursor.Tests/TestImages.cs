@@ -15,6 +15,5 @@ internal static class TestImages
         return image;
     }
 
-    /// <summary>An image whose pixels all differ in color or alpha.</summary>
     public static SquareImage CreatePattern(int size) => Create(size, (x, y) => new Rgba((byte)x, (byte)y, (byte)size, (byte)((x + y) % 256)));
 }

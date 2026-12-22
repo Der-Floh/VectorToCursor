@@ -14,7 +14,6 @@ using VectorToCursor.Views.Controls;
 
 namespace VectorToCursor.Tests.App;
 
-/// <summary>Uses the app like a person does: with a pointer, a keyboard and dropped files.</summary>
 public sealed class MainViewTests(HeadlessApp app)
 {
     private static readonly Rgba SquareColor = new(0x49, 0x87, 0xEE, 0xFF);
@@ -322,7 +321,6 @@ public sealed class MainViewTests(HeadlessApp app)
         window.Window.MouseUp(center, MouseButton.Left);
     }
 
-    /// <summary>The point of the window at a position on the artwork, given as fractions of the square around it.</summary>
     private static Point PointOnArtwork(TestWindow window, double x, double y)
     {
         HotspotCanvas canvas = window.Find<HotspotCanvas>();

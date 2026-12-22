@@ -49,7 +49,6 @@ internal static class VisibleArea
             bottom?.Bottom ?? rough.Bottom * Magnification);
     }
 
-    /// <summary>Finds the visible pixels in one part of the artwork's square, which is <paramref name="size"/> pixels wide.</summary>
     private static unsafe PixelArea? Measure(ISvgArtwork artwork, int size, PixelArea part)
     {
         uint[] pixels = new uint[part.Width * part.Height];

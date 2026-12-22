@@ -23,10 +23,8 @@ internal sealed class HotspotGrid
         Anchors = anchors;
     }
 
-    /// <summary>The points that <see cref="Pick"/> prefers over others nearby.</summary>
     public IReadOnlyList<SvgPoint> Anchors { get; }
 
-    /// <summary>The corners, edge centers and center of <paramref name="area"/>.</summary>
     public static IReadOnlyList<SvgPoint> AnchorsOf(ArtworkBounds area)
     {
         ArgumentNullException.ThrowIfNull(area);
@@ -35,10 +33,7 @@ internal sealed class HotspotGrid
         return [.. fractions.SelectMany(y => fractions.Select(x => new SvgPoint(area.MinX + x * area.Width, area.MinY + y * area.Height)))];
     }
 
-    /// <summary>
-    /// How many cells a grid over the canvas has when its side is shown <paramref name="shownSide"/> long: as many as a cursor
-    /// of 32, 64, 128 or 256 pixels has, unless they would become too small to tell apart.
-    /// </summary>
+    /// <summary>The cells stand for the pixels of a common cursor size, a larger one the longer the side is shown.</summary>
     public static int CellsPerSide(double shownSide)
     {
         int cells = FewestCells;
@@ -65,7 +60,6 @@ internal sealed class HotspotGrid
     public (double X, double Y) ToCanvas(SvgPoint point) =>
         ((point.X - _bounds.SquareMinX) / _bounds.SquareSide, (point.Y - _bounds.SquareMinY) / _bounds.SquareSide);
 
-    /// <summary>Moves a hotspot by cells of a grid without leaving the square; an unset one starts at the center.</summary>
     public SvgPoint Move(SvgPoint? hotspot, int columns, int rows, int cellsPerSide)
     {
         double cell = _bounds.SquareSide / cellsPerSide;
@@ -75,7 +69,6 @@ internal sealed class HotspotGrid
 
     public string Format(double coordinate) => Math.Round(coordinate, _digits).ToString("0.###############", CultureInfo.InvariantCulture);
 
-    /// <summary>Reads a coordinate with either '.' or ',' as its decimal separator.</summary>
     public static bool TryParse(string? text, out double coordinate) =>
         double.TryParse(text?.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out coordinate) && double.IsFinite(coordinate);
 

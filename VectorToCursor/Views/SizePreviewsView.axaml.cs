@@ -5,7 +5,6 @@ using Avalonia.Styling;
 
 namespace VectorToCursor.Views;
 
-/// <summary>Shows the selected cursor in every size that will be saved, each in a box of its own.</summary>
 internal sealed partial class SizePreviewsView : UserControl
 {
     public SizePreviewsView()

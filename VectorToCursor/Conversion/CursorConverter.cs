@@ -51,7 +51,6 @@ internal sealed class CursorConverter(ISvgLoader svgLoader, ICursorEncoder curso
         return sequence;
     }
 
-    /// <summary>Turns snapshots into complete .cur files with the same hotspots; the snapshots themselves stay unchanged.</summary>
     private sealed class FrameEncoder(ICursorEncoder cursorEncoder, IReadOnlyList<PixelHotspot> hotspots, BleedPercentage bleed, CursorImageFormat format)
     {
         public CursorImageFormat Format { get; } = format;

@@ -1,6 +1,5 @@
 namespace VectorToCursor.Cursors;
 
-/// <summary>The layout of the directory at the start of a .cur file: a header, then one entry per image.</summary>
 internal static class CursorDirectory
 {
     public const int HeaderSize = 6;

@@ -6,7 +6,6 @@ using VectorToCursor.ViewModels;
 
 namespace VectorToCursor.Views;
 
-/// <summary>Sets the hotspot of a cursor on its artwork, which fills the available space and can be zoomed in on, or by typing it.</summary>
 internal sealed partial class HotspotPicker : UserControl
 {
     public static readonly StyledProperty<FrameRate> FrameRateProperty = AvaloniaProperty.Register<HotspotPicker, FrameRate>(nameof(FrameRate), FrameRate.Default);

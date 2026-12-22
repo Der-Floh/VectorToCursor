@@ -3,7 +3,6 @@ using VectorToCursor.Rendering;
 
 namespace VectorToCursor.Saving;
 
-/// <summary>Writes every cursor next to the SVG it was made from.</summary>
 internal sealed class SourceFolderTarget : ISaveTarget
 {
     private readonly HashSet<string> _folders = new(StringComparer.OrdinalIgnoreCase);

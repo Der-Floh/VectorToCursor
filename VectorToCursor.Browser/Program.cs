@@ -16,7 +16,6 @@ internal static partial class Program
         .With(new FontManagerOptions { DefaultFamilyName = InterFontFamily })
         .StartBrowserAppAsync("out");
 
-    // The visual designer calls this too.
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure(() => new App(AddPlatformServices));
 
     private static void AddPlatformServices(IServiceCollection services)

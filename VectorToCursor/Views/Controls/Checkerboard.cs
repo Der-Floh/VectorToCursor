@@ -5,7 +5,6 @@ using VectorToCursor.Domain;
 
 namespace VectorToCursor.Views.Controls;
 
-/// <summary>A background for transparent artwork in which every square is one pixel of a common cursor size, a larger one the closer it is zoomed in.</summary>
 internal sealed class Checkerboard : Control
 {
     public static readonly StyledProperty<IBrush?> BackgroundProperty = AvaloniaProperty.Register<Checkerboard, IBrush?>(nameof(Background));

@@ -3,7 +3,6 @@ using VectorToCursor.Domain;
 
 namespace VectorToCursor.ViewModels;
 
-/// <summary>One size of the selected cursor and the pixel its hotspot falls on.</summary>
 internal sealed partial class SizePreview(int size) : ObservableObject
 {
     public int Size { get; } = size;

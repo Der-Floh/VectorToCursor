@@ -40,7 +40,6 @@ internal sealed partial class App : Avalonia.Application
         _configurePlatformServices = configurePlatformServices;
     }
 
-    /// <summary>The services the app runs on, once the framework is initialized.</summary>
     public IServiceProvider? Services { get; private set; }
 
     public override void Initialize()

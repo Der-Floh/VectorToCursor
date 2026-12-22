@@ -10,7 +10,6 @@ using VectorToCursor.ViewModels;
 
 namespace VectorToCursor.Views.Controls;
 
-/// <summary>The layer over the artwork that shows its hotspot, moves it with the pointer or the arrow keys, and zooms in on it.</summary>
 internal sealed class HotspotCanvas : Control
 {
     private const double SnapDistance = 10;
@@ -56,7 +55,6 @@ internal sealed class HotspotCanvas : Control
         set => SetValue(FileProperty, value);
     }
 
-    /// <summary>What is visible of the artwork; the layers below the canvas have to show the same.</summary>
     public CanvasView View
     {
         get => GetValue(ViewProperty);

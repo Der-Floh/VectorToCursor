@@ -20,7 +20,6 @@ internal readonly record struct FrameRate
 
     public static FrameRate Default { get; } = new(30);
 
-    /// <summary>Every possible rate, fastest first.</summary>
     public static IReadOnlyList<FrameRate> All { get; } = [.. Enumerable.Range(1, JiffiesPerSecond).Where(IsValid).Reverse().Select(rate => new FrameRate(rate))];
 
     public int FramesPerSecond { get; }

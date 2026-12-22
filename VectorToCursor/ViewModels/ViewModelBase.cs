@@ -5,7 +5,6 @@ namespace VectorToCursor.ViewModels;
 
 internal abstract class ViewModelBase(INotificationService notificationService) : ObservableObject
 {
-    /// <summary>Runs an action the user started and shows a notification when it fails.</summary>
     protected async Task RunGuardedAsync(Func<Task> action)
     {
         ArgumentNullException.ThrowIfNull(action);

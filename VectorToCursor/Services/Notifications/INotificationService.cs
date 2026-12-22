@@ -16,7 +16,6 @@ internal interface INotificationService
 
     void ShowError(string message);
 
-    /// <summary>Shows a notification that stays until it is closed or its action is used.</summary>
     void ShowPersistentSuccess(string title, string message, NotificationAction action);
 
     void Clear();

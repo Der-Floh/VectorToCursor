@@ -8,7 +8,6 @@ using VectorToCursor.Rendering;
 
 namespace VectorToCursor.Tests.Conversion;
 
-/// <summary>Has Windows itself load the converted cursors.</summary>
 [SupportedOSPlatform("windows")]
 public sealed partial class WindowsCursorTests : IDisposable
 {

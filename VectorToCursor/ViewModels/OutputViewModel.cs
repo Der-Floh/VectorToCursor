@@ -46,7 +46,6 @@ internal sealed partial class OutputViewModel : ObservableObject
     public IReadOnlyList<Choice<FrameRate>> FrameRates { get; } =
         [.. FrameRate.All.Select(rate => new Choice<FrameRate>(rate == FrameRate.Default ? $"{rate} fps (default)" : $"{rate} fps", rate))];
 
-    /// <summary>The default sizes, and every other one that was added.</summary>
     public ObservableCollection<SizeChoice> Sizes { get; } = [];
 
     [ObservableProperty]
@@ -64,7 +63,6 @@ internal sealed partial class OutputViewModel : ObservableObject
 
     public bool HasCustomSizeError => CustomSizeText.Length > 0 && !TryReadCustomSize(out _);
 
-    /// <summary>Why Windows would refuse the animated cursors, or <see langword="null"/> when it wouldn't.</summary>
     public string? BmpWarning
     {
         get

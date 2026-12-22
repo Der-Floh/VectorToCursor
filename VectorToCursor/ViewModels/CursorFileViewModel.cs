@@ -6,7 +6,6 @@ using VectorToCursor.Rendering;
 
 namespace VectorToCursor.ViewModels;
 
-/// <summary>One SVG of the Convert page and its hotspot. Owns the artwork.</summary>
 internal sealed partial class CursorFileViewModel : ObservableObject, IDisposable
 {
     private readonly HotspotGrid? _grid;
@@ -26,7 +25,6 @@ internal sealed partial class CursorFileViewModel : ObservableObject, IDisposabl
 
     public SvgSource Source { get; }
 
-    /// <summary>The artwork to preview, or <see langword="null"/> when the file can't be converted because of its <see cref="Problem"/>.</summary>
     public ISvgArtwork? Artwork { get; }
 
     public string? Problem { get; }
@@ -92,7 +90,6 @@ internal sealed partial class CursorFileViewModel : ObservableObject, IDisposabl
         }
     }
 
-    /// <summary>Whether <paramref name="source"/> is the same file, possibly with newer content.</summary>
     public bool IsSameFileAs(SvgSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -102,7 +99,6 @@ internal sealed partial class CursorFileViewModel : ObservableObject, IDisposabl
             : string.Equals(Source.LocalPath, source.LocalPath, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Takes over the hotspot of an older version of the file, if it still lies inside the artwork.</summary>
     public void TakeHotspotFrom(CursorFileViewModel older)
     {
         ArgumentNullException.ThrowIfNull(older);
@@ -111,15 +107,12 @@ internal sealed partial class CursorFileViewModel : ObservableObject, IDisposabl
             Hotspot = hotspot;
     }
 
-    /// <summary>Sets the hotspot from a position on the canvas; all values are fractions of its side.</summary>
     public void PickHotspot(double x, double y, double snapDistance, double tolerance) => Hotspot = _grid?.Pick(x, y, snapDistance, tolerance);
 
     public void MoveHotspot(int columns, int rows, int cellsPerSide) => Hotspot = _grid?.Move(Hotspot, columns, rows, cellsPerSide);
 
-    /// <returns>Where <paramref name="point"/> lies on the canvas, as fractions of its side.</returns>
     public (double X, double Y) ToCanvas(SvgPoint point) => _grid?.ToCanvas(point) ?? default;
 
-    /// <summary>Replaces what was typed by the hotspot that is set, once typing has ended.</summary>
     public void FinishTypingHotspot()
     {
         if (Hotspot is not null)

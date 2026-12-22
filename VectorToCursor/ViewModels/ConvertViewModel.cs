@@ -53,7 +53,6 @@ internal sealed partial class ConvertViewModel : ViewModelBase
 
     public ObservableCollection<CursorFileViewModel> Files { get; } = [];
 
-    /// <summary>The selected cursor in every size that will be saved.</summary>
     public ObservableCollection<SizePreview> Previews { get; } = [];
 
     [ObservableProperty]
@@ -86,7 +85,6 @@ internal sealed partial class ConvertViewModel : ViewModelBase
 
     public string Summary => IsSaving && _progress is not null ? DescribeProgress(_progress) : DescribeFiles();
 
-    /// <summary>Adds the SVG files among <paramref name="items"/>; one that is already listed is reloaded and keeps its hotspot.</summary>
     public Task AddAsync(IEnumerable<IStorageItem> items) => RunGuardedAsync(async () =>
     {
         ArgumentNullException.ThrowIfNull(items);

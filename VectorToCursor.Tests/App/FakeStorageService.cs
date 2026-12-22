@@ -4,7 +4,6 @@ using VectorToCursor.Services.TopLevels;
 
 namespace VectorToCursor.Tests.App;
 
-/// <summary>Picks the files a test chose beforehand instead of asking the user; without a choice, it acts as if they canceled.</summary>
 internal sealed class FakeStorageService(ITopLevelProvider topLevelProvider) : IStorageService
 {
     private readonly StorageService _storageService = new(topLevelProvider);

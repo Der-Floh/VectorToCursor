@@ -10,7 +10,6 @@ using VectorToCursor.Views.Controls;
 
 namespace VectorToCursor.Views;
 
-/// <summary>Shows one size of a cursor, which becomes the pointer while the mouse is over it.</summary>
 internal sealed partial class SizePreviewView : UserControl
 {
     public static readonly StyledProperty<ISvgArtwork?> ArtworkProperty = AvaloniaProperty.Register<SizePreviewView, ISvgArtwork?>(nameof(Artwork));

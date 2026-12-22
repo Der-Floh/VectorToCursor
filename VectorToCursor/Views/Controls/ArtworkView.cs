@@ -8,7 +8,6 @@ using VectorToCursor.Rendering;
 
 namespace VectorToCursor.Views.Controls;
 
-/// <summary>Shows artwork as it will look in the cursor: rendered to whole screen pixels and playing at the cursor's frame rate.</summary>
 internal sealed class ArtworkView : Control
 {
     // Animations with more pixels than this are scaled up instead, because every frame has to be drawn in time.
@@ -179,6 +178,5 @@ internal sealed class ArtworkView : Control
         _drawnFrame = frame;
     }
 
-    /// <summary>What the bitmap contains and where in the control it goes.</summary>
     private readonly record struct Frame(PixelSize Size, ArtworkPlacement Placement, int Index, Rect Target, bool IsScaledUp);
 }

@@ -10,7 +10,6 @@ using VectorToCursor.Tests.App;
 
 namespace VectorToCursor.Tests.App;
 
-/// <summary>Runs tests on the UI thread of the real app, which draws into memory instead of on a screen. Every test gets an app of its own.</summary>
 public sealed class HeadlessApp : IDisposable
 {
     private readonly HeadlessUnitTestSession _session = HeadlessUnitTestSession.StartNew(typeof(HeadlessApp));

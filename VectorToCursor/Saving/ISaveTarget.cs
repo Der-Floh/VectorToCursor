@@ -3,7 +3,6 @@ using VectorToCursor.Rendering;
 
 namespace VectorToCursor.Saving;
 
-/// <summary>Where converted cursors go.</summary>
 internal interface ISaveTarget
 {
     /// <summary>The folder to show once everything is saved, or <see langword="null"/> where folders have no path, as in a browser.</summary>

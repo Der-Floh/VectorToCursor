@@ -53,7 +53,6 @@ public sealed class PortablePackageConverterTests : IDisposable
         return packagePath;
     }
 
-    /// <summary>Creates a ZIP whose files contain their own path.</summary>
     private string CreateZip(params string[] paths)
     {
         string zipPath = _directory.PathOf("portable.zip");

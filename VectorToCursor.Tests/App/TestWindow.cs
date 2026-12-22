@@ -12,7 +12,6 @@ using VectorToCursor.Views;
 
 namespace VectorToCursor.Tests.App;
 
-/// <summary>A window that shows the app, and access to the services behind it.</summary>
 internal sealed class TestWindow : IDisposable
 {
     private readonly IServiceProvider _services = ((VectorToCursor.App?)Application.Current)?.Services ?? throw new InvalidOperationException("The app is not running.");
@@ -27,7 +26,6 @@ internal sealed class TestWindow : IDisposable
 
     public T Get<T>() where T : notnull => _services.GetRequiredService<T>();
 
-    /// <summary>The only control of its type that is on the screen.</summary>
     public T Find<T>() where T : Control => FindAll<T>().Single();
 
     public IReadOnlyList<T> FindAll<T>() where T : Control
@@ -38,7 +36,6 @@ internal sealed class TestWindow : IDisposable
 
     public Control Find(string name) => Window.GetVisualDescendants().OfType<Control>().Single(control => control.Name == name);
 
-    /// <summary>The point of the window at a position within a control, given as fractions of its size.</summary>
     public Point PointIn(Control control, double x, double y) =>
         control.TranslatePoint(new Point(control.Bounds.Width * x, control.Bounds.Height * y), Window) ?? throw new InvalidOperationException("The control is not in the window.");
 
@@ -62,7 +59,6 @@ internal sealed class TestWindow : IDisposable
     public void Dispose() => Window.Close();
 }
 
-/// <summary>The pixels of a window in RGBA order.</summary>
 internal sealed record RenderedWindow(byte[] Pixels, int RowBytes)
 {
     public Rgba this[Point point]
