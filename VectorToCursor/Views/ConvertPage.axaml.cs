@@ -1,8 +1,5 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
-using Avalonia.Styling;
 using VectorToCursor.ViewModels;
 
 namespace VectorToCursor.Views;
@@ -18,21 +15,7 @@ internal sealed partial class ConvertPage : UserControl
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
-        ActualThemeVariantChanged += (_, _) => FollowAppTheme();
     }
-
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        FollowAppTheme();
-    }
-
-    private void FollowAppTheme() => (ActualThemeVariant == ThemeVariant.Dark ? DarkGroundOption : LightGroundOption).IsChecked = true;
-
-    private void GroundOption_IsCheckedChanged(object? sender, RoutedEventArgs e) =>
-        PreviewGround.RequestedThemeVariant = DarkGroundOption.IsChecked == true ? ThemeVariant.Dark : ThemeVariant.Light;
-
-    private void HotspotBox_LostFocus(object? sender, RoutedEventArgs e) => _viewModel.SelectedFile?.FinishTypingHotspot();
 
     private void Page_DragOver(object? sender, DragEventArgs e)
     {

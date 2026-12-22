@@ -112,9 +112,9 @@ internal sealed partial class CursorFileViewModel : ObservableObject, IDisposabl
     }
 
     /// <summary>Sets the hotspot from a position on the canvas; all values are fractions of its side.</summary>
-    public void PickHotspot(double x, double y, double snapDistance) => Hotspot = _grid?.Pick(x, y, snapDistance);
+    public void PickHotspot(double x, double y, double snapDistance, double tolerance) => Hotspot = _grid?.Pick(x, y, snapDistance, tolerance);
 
-    public void MoveHotspot(int columns, int rows, bool fine) => Hotspot = _grid?.Move(Hotspot, columns, rows, fine);
+    public void MoveHotspot(int columns, int rows, int cellsPerSide) => Hotspot = _grid?.Move(Hotspot, columns, rows, cellsPerSide);
 
     /// <returns>Where <paramref name="point"/> lies on the canvas, as fractions of its side.</returns>
     public (double X, double Y) ToCanvas(SvgPoint point) => _grid?.ToCanvas(point) ?? default;

@@ -32,6 +32,8 @@ internal sealed class SquareFit
     /// <summary>Whole-pixel margin above the artwork.</summary>
     public double OffsetY { get; }
 
+    public ArtworkPlacement Placement => new(Scale, OffsetX, OffsetY);
+
     public static SquareFit Create(ArtworkBounds bounds, int size)
     {
         ArgumentNullException.ThrowIfNull(bounds);

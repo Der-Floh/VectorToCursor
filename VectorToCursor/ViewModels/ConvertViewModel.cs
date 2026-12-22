@@ -254,6 +254,7 @@ internal sealed partial class ConvertViewModel : ViewModelBase
             return false;
 
         SelectedFile = missing;
+        _navigationService.Navigate(AppPage.Convert);
         _notificationService.Clear();
         _notificationService.ShowWarning($"{missing.Name} needs a hotspot", "Click the artwork where the cursor points, then save again.");
         _isAskingForHotspot = true;

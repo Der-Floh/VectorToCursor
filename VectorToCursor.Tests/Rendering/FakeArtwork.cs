@@ -14,7 +14,7 @@ internal sealed class FakeArtwork : ISvgArtwork
 
     public SquareImage Render(SquareFit fit, TimeSpan time) => TestImages.Create(fit.Size, (x, y) => ColorAt(fit.Size, x, y, time));
 
-    public void Draw(SquareFit fit, TimeSpan time, nint pixels, int rowBytes) => throw new NotSupportedException();
+    public void Draw(ArtworkPlacement placement, int width, int height, TimeSpan time, nint pixels, int rowBytes) => throw new NotSupportedException();
 
     public void Dispose()
     {

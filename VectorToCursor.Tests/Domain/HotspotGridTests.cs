@@ -5,6 +5,7 @@ namespace VectorToCursor.Tests.Domain;
 public sealed class HotspotGridTests
 {
     private const double SnapDistance = 0.03;
+    private const double Tolerance = 0.01;
 
     private static readonly ArtworkBounds Bounds = new(0, 0, 32, 32);
 
@@ -23,7 +24,7 @@ public sealed class HotspotGridTests
         SvgPoint near = new(5.125, 3.0625);
         HotspotGrid grid = new(Bounds, [new SvgPoint(5.9, 3), near]);
 
-        Assert.Equal(near, grid.Pick(5.3 / 32, 3.1 / 32, SnapDistance));
+        Assert.Equal(near, grid.Pick(5.3 / 32, 3.1 / 32, SnapDistance, Tolerance));
     }
 
     [Theory]
@@ -34,7 +35,7 @@ public sealed class HotspotGridTests
     {
         HotspotGrid grid = new(Bounds, []);
 
-        SvgPoint hotspot = grid.Pick(x, y, SnapDistance);
+        SvgPoint hotspot = grid.Pick(x, y, SnapDistance, Tolerance);
 
         Assert.Equal(expectedX, hotspot.X, 1e-9);
         Assert.Equal(expectedY, hotspot.Y, 1e-9);
@@ -45,21 +46,37 @@ public sealed class HotspotGridTests
     {
         HotspotGrid grid = new(new ArtworkBounds(0, 0, 16, 32), []);
 
-        Assert.Equal(new SvgPoint(-8, 0), grid.Pick(0, 0, SnapDistance));
-        Assert.Equal(new SvgPoint(24, 32), grid.Pick(1, 1, SnapDistance));
+        Assert.Equal(new SvgPoint(-8, 0), grid.Pick(0, 0, SnapDistance, Tolerance));
+        Assert.Equal(new SvgPoint(24, 32), grid.Pick(1, 1, SnapDistance, Tolerance));
     }
 
     [Theory]
-    [InlineData(0.5, 0.1)]
-    [InlineData(32, 0.1)]
-    [InlineData(512, 1)]
-    public void Pick_RoundsToAFineShareOfTheArtwork(double side, double coarsestStep)
+    [InlineData(32, 0.01, "13.8")]
+    [InlineData(32, 0.001, "13.83")]
+    [InlineData(32, 0.0002, "13.827")]
+    [InlineData(0.5, 0.01, "0.216")]
+    [InlineData(512, 0.01, "221")]
+    [InlineData(512, 0.001, "221.2")]
+    public void Pick_SmallerTolerance_KeepsMoreDigits(double side, double tolerance, string expected)
     {
         HotspotGrid grid = new(new ArtworkBounds(0, 0, side, side), []);
 
-        double picked = grid.Pick(0.4321, 0, SnapDistance).X;
+        double picked = grid.Pick(0.4321, 0, SnapDistance, tolerance).X;
 
-        Assert.InRange(Math.Abs(picked - 0.4321 * side), 0, Math.Min(coarsestStep, side / 100));
+        Assert.Equal(expected, grid.Format(picked));
+        Assert.InRange(Math.Abs(picked - 0.4321 * side), 0, tolerance * side);
+    }
+
+    [Theory]
+    [InlineData(100, 32)]
+    [InlineData(1_023, 32)]
+    [InlineData(1_024, 64)]
+    [InlineData(2_048, 128)]
+    [InlineData(4_096, 256)]
+    [InlineData(50_000, 256)]
+    public void CellsPerSide_AreThePixelsOfACursorSizeAsLongAsTheyCanBeToldApart(double shownSide, int expected)
+    {
+        Assert.Equal(expected, HotspotGrid.CellsPerSide(shownSide));
     }
 
     [Fact]
@@ -72,11 +89,11 @@ public sealed class HotspotGridTests
     }
 
     [Theory]
-    [InlineData(false, 13, 9)]
-    [InlineData(true, 12.1, 9.9)]
-    public void Move_GoesOneCellOrATenthOfIt(bool fine, double expectedX, double expectedY)
+    [InlineData(32, 13, 9)]
+    [InlineData(256, 12.125, 9.875)]
+    public void Move_GoesByCellsOfTheGrid(int cellsPerSide, double expectedX, double expectedY)
     {
-        SvgPoint moved = new HotspotGrid(Bounds, []).Move(new SvgPoint(12, 10), columns: 1, rows: -1, fine);
+        SvgPoint moved = new HotspotGrid(Bounds, []).Move(new SvgPoint(12, 10), columns: 1, rows: -1, cellsPerSide);
 
         Assert.Equal(expectedX, moved.X, 1e-9);
         Assert.Equal(expectedY, moved.Y, 1e-9);
@@ -85,13 +102,13 @@ public sealed class HotspotGridTests
     [Fact]
     public void Move_WithoutAHotspot_StartsAtTheCenter()
     {
-        Assert.Equal(new SvgPoint(17, 16), new HotspotGrid(Bounds, []).Move(null, columns: 1, rows: 0, fine: false));
+        Assert.Equal(new SvgPoint(17, 16), new HotspotGrid(Bounds, []).Move(null, columns: 1, rows: 0, cellsPerSide: 32));
     }
 
     [Fact]
     public void Move_BeyondTheEdge_StopsThere()
     {
-        Assert.Equal(new SvgPoint(32, 0), new HotspotGrid(Bounds, []).Move(new SvgPoint(31.5, 0.5), columns: 1, rows: -1, fine: false));
+        Assert.Equal(new SvgPoint(32, 0), new HotspotGrid(Bounds, []).Move(new SvgPoint(31.5, 0.5), columns: 1, rows: -1, cellsPerSide: 32));
     }
 
     [Theory]

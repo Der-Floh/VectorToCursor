@@ -34,7 +34,7 @@ public sealed class CursorFileViewModelTests
     {
         using CursorFileViewModel file = Load("css-blink.svg");
 
-        file.PickHotspot(0.25, 0.4, snapDistance: 0);
+        file.PickHotspot(0.25, 0.4, snapDistance: 0, tolerance: 0.01);
 
         Assert.Equal(("8", "12.8"), (file.HotspotXText, file.HotspotYText));
         Assert.Equal("Hotspot 8, 12.8 · Animated", file.Status);

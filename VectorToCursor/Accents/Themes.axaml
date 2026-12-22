@@ -28,7 +28,7 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" CornerRadius="6" Margin="-3"/>
+                <Border BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" CornerRadius="4"/>
             </FocusAdornerTemplate>
         </Setter>
         <Setter Property="Template">
@@ -63,7 +63,7 @@
         <Setter Property="Height" Value="32"/>
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" CornerRadius="6" Margin="-3"/>
+                <Border BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" CornerRadius="4"/>
             </FocusAdornerTemplate>
         </Setter>
         <Setter Property="Template">
@@ -95,7 +95,7 @@
         <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" CornerRadius="10" Margin="-2"/>
+                <Border BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" CornerRadius="8"/>
             </FocusAdornerTemplate>
         </Setter>
         <Setter Property="Template">
@@ -125,7 +125,7 @@
         <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="FocusAdorner">
             <FocusAdornerTemplate>
-                <Border BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" CornerRadius="10" Margin="-3"/>
+                <Border BorderThickness="2" BorderBrush="{DynamicResource TextFillColorPrimaryBrush}" CornerRadius="5" Margin="3"/>
             </FocusAdornerTemplate>
         </Setter>
         <Setter Property="Template">

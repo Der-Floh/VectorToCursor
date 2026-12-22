@@ -4,14 +4,14 @@
              xmlns:vm="using:VectorToCursor.ViewModels"
              x:Class="VectorToCursor.Views.SizePreviewView"
              x:DataType="vm:SizePreview"
-             x:Name="Root"
-             Background="Transparent"
-             VerticalAlignment="Bottom">
+             x:Name="Root">
 
-    <StackPanel>
-        <controls:ArtworkView ImageSize="{Binding Size}" Artwork="{Binding #Root.Artwork}" FrameRate="{Binding #Root.FrameRate}" HorizontalAlignment="Left" Margin="0,0,0,4"/>
-        <TextBlock Classes="caption" Text="{Binding SizeText}"/>
-        <TextBlock Classes="caption" Text="{Binding HotspotText}"/>
-    </StackPanel>
+    <Border Classes="sizeBox">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+            <TextBlock Classes="strong" Text="{Binding SizeText}"/>
+            <controls:ArtworkView Grid.Row="1" ImageSize="{Binding Size}" Artwork="{Binding #Root.Artwork}" FrameRate="{Binding #Root.FrameRate}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <TextBlock Grid.Row="2" Classes="caption secondary" Text="{Binding HotspotText}"/>
+        </Grid>
+    </Border>
 
 </UserControl>

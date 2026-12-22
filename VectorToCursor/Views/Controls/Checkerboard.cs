@@ -5,17 +5,16 @@ using VectorToCursor.Domain;
 
 namespace VectorToCursor.Views.Controls;
 
-/// <summary>A background for transparent artwork in which every square is one pixel of the smallest common cursor.</summary>
+/// <summary>A background for transparent artwork in which every square is one pixel of a common cursor size, a larger one the closer it is zoomed in.</summary>
 internal sealed class Checkerboard : Control
 {
     public static readonly StyledProperty<IBrush?> BackgroundProperty = AvaloniaProperty.Register<Checkerboard, IBrush?>(nameof(Background));
 
     public static readonly StyledProperty<IBrush?> ForegroundProperty = AvaloniaProperty.Register<Checkerboard, IBrush?>(nameof(Foreground));
 
-    private StreamGeometry? _squares;
-    private Size _squaresSize;
+    public static readonly StyledProperty<CanvasView> ViewProperty = AvaloniaProperty.Register<Checkerboard, CanvasView>(nameof(View), CanvasView.Whole);
 
-    static Checkerboard() => AffectsRender<Checkerboard>(BackgroundProperty, ForegroundProperty);
+    static Checkerboard() => AffectsRender<Checkerboard>(BackgroundProperty, ForegroundProperty, ViewProperty);
 
     public IBrush? Background
     {
@@ -29,33 +28,39 @@ internal sealed class Checkerboard : Control
         set => SetValue(ForegroundProperty, value);
     }
 
+    public CanvasView View
+    {
+        get => GetValue(ViewProperty);
+        set => SetValue(ViewProperty, value);
+    }
+
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (_squares is null || _squaresSize != Bounds.Size)
-        {
-            _squares = CreateSquares(Bounds.Size);
-            _squaresSize = Bounds.Size;
-        }
-        context.DrawRectangle(Background, null, new Rect(Bounds.Size));
-        context.DrawGeometry(Foreground, null, _squares);
+        Rect canvas = View.CanvasIn(Bounds.Size);
+        Rect visible = canvas.Intersect(new Rect(Bounds.Size));
+        context.DrawRectangle(Background, null, visible);
+        using (context.PushClip(visible))
+            context.DrawGeometry(Foreground, null, CreateSquares(canvas, visible));
     }
 
-    private static StreamGeometry CreateSquares(Size size)
+    private static StreamGeometry CreateSquares(Rect canvas, Rect visible)
     {
-        double width = size.Width / HotspotGrid.CellsPerSide;
-        double height = size.Height / HotspotGrid.CellsPerSide;
+        double side = canvas.Width / HotspotGrid.CellsPerSide(canvas.Width);
+        int firstColumn = (int)((visible.Left - canvas.Left) / side);
+        int firstRow = (int)((visible.Top - canvas.Top) / side);
         StreamGeometry squares = new();
         using StreamGeometryContext context = squares.Open();
-        for (int row = 0; row < HotspotGrid.CellsPerSide; row++)
+        for (int row = firstRow; canvas.Top + row * side < visible.Bottom; row++)
         {
-            for (int column = row % 2; column < HotspotGrid.CellsPerSide; column += 2)
+            for (int column = firstColumn + (firstColumn + row) % 2; canvas.Left + column * side < visible.Right; column += 2)
             {
-                context.BeginFigure(new Point(column * width, row * height), isFilled: true);
-                context.LineTo(new Point((column + 1) * width, row * height));
-                context.LineTo(new Point((column + 1) * width, (row + 1) * height));
-                context.LineTo(new Point(column * width, (row + 1) * height));
+                Rect square = new(canvas.Left + column * side, canvas.Top + row * side, side, side);
+                context.BeginFigure(square.TopLeft, isFilled: true);
+                context.LineTo(square.TopRight);
+                context.LineTo(square.BottomRight);
+                context.LineTo(square.BottomLeft);
                 context.EndFigure(isClosed: true);
             }
         }

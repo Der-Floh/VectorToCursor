@@ -17,6 +17,7 @@ internal sealed partial class MainView : UserControl
     private const string CompactClass = "compact";
     private const string NarrowClass = "narrow";
     private const string WebClass = "web";
+    private const string PreviewClass = "preview";
 
     private readonly Dictionary<AppPage, Control> _pages;
     private readonly INavigationService _navigationService;
@@ -32,6 +33,7 @@ internal sealed partial class MainView : UserControl
         _pages = new Dictionary<AppPage, Control>
         {
             [AppPage.Convert] = convertPage,
+            [AppPage.Preview] = convertPage,
             [AppPage.Output] = outputPage,
             [AppPage.Settings] = settingsPage,
         };
@@ -39,7 +41,7 @@ internal sealed partial class MainView : UserControl
         _settingsService = settingsService;
         _topLevelProvider = topLevelProvider;
 
-        PageHost.Children.AddRange(_pages.Values);
+        PageHost.Children.AddRange(_pages.Values.Distinct());
         Classes.Set(WebClass, OperatingSystem.IsBrowser());
         NotificationHost.ItemsSource = notificationService.Notifications;
         GetWindowsAppLink.NavigateUri = new Uri(AppInfo.LatestReleaseUrl);
@@ -102,8 +104,9 @@ internal sealed partial class MainView : UserControl
 
     private void ShowPage(AppPage page)
     {
-        foreach ((AppPage key, Control view) in _pages)
-            view.IsVisible = key == page;
+        Classes.Set(PreviewClass, page == AppPage.Preview);
+        foreach (Control view in PageHost.Children)
+            view.IsVisible = view == _pages[page];
 
         _isShowingPage = true;
         NavView.SelectedItem = NavView.MenuItems.Concat(NavView.FooterMenuItems).OfType<FANavigationViewItem>().First(item => Shows(item, page));

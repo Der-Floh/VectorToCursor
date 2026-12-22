@@ -21,8 +21,8 @@ internal interface ISvgArtwork : IDisposable
     SquareImage Render(SquareFit fit, TimeSpan time);
 
     /// <summary>
-    /// Draws what <see cref="Render"/> would return over the <c>fit.Size</c> rows of RGBA pixels at <paramref name="pixels"/>,
-    /// with premultiplied alpha.
+    /// Draws the artwork as it looks at <paramref name="time"/> over the <paramref name="height"/> rows of RGBA pixels at
+    /// <paramref name="pixels"/>, with premultiplied alpha. Whatever lies outside that image is cut off.
     /// </summary>
-    void Draw(SquareFit fit, TimeSpan time, nint pixels, int rowBytes);
+    void Draw(ArtworkPlacement placement, int width, int height, TimeSpan time, nint pixels, int rowBytes);
 }

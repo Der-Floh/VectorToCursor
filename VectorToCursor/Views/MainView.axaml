@@ -27,6 +27,11 @@
                                 <ic:FluentIconSource Icon="Cursor"/>
                             </ui:FANavigationViewItem.IconSource>
                         </ui:FANavigationViewItem>
+                        <ui:FANavigationViewItem Content="Preview" Tag="{x:Static navigation:AppPage.Preview}">
+                            <ui:FANavigationViewItem.IconSource>
+                                <ic:FluentIconSource Icon="Eye"/>
+                            </ui:FANavigationViewItem.IconSource>
+                        </ui:FANavigationViewItem>
                         <ui:FANavigationViewItem Content="Output" Tag="{x:Static navigation:AppPage.Output}">
                             <ui:FANavigationViewItem.IconSource>
                                 <ic:FluentIconSource Icon="Options"/>
@@ -44,7 +49,7 @@
                 </ui:FANavigationView>
 
                 <Border Grid.Row="2" Name="BottomTabs" Classes="bottomTabs" IsVisible="False">
-                    <UniformGrid Name="TabStrip" Columns="3" ColumnSpacing="8">
+                    <UniformGrid Name="TabStrip" Columns="4" ColumnSpacing="8">
                         <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static navigation:AppPage.Convert}" IsCheckedChanged="Tab_IsCheckedChanged">
                             <StackPanel Spacing="2">
                                 <Panel Classes="tabIcon">
@@ -52,6 +57,15 @@
                                     <ic:FluentIcon Icon="Cursor" FontSize="20"/>
                                 </Panel>
                                 <TextBlock Classes="caption" Text="Convert" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static navigation:AppPage.Preview}" IsCheckedChanged="Tab_IsCheckedChanged">
+                            <StackPanel Spacing="2">
+                                <Panel Classes="tabIcon">
+                                    <Border Classes="tabPill"/>
+                                    <ic:FluentIcon Icon="Eye" FontSize="20"/>
+                                </Panel>
+                                <TextBlock Classes="caption" Text="Preview" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton Classes="bottomTab" Theme="{StaticResource BottomTabTheme}" GroupName="AppPages" Tag="{x:Static navigation:AppPage.Output}" IsCheckedChanged="Tab_IsCheckedChanged">

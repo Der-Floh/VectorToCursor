@@ -86,8 +86,9 @@ public sealed class ConvertViewModelTests(HeadlessApp app) : IDisposable
     });
 
     [Fact]
-    public Task Save_WithAMissingHotspot_SelectsThatFileAndSavesNothing() => RunAsync(async (window, viewModel) =>
+    public Task Save_WithAMissingHotspot_ShowsThatFileAndSavesNothing() => RunAsync(async (window, viewModel) =>
     {
+        window.Get<INavigationService>().Navigate(AppPage.Preview);
         IReadOnlyCollection<AppNotification> notifications = window.Get<INotificationService>().Notifications;
         await viewModel.AddAsync([Copy(StaticSvg), Copy(AnimatedSvg)]);
         viewModel.Files[0].Hotspot = new SvgPoint(3, 2);
@@ -95,6 +96,7 @@ public sealed class ConvertViewModelTests(HeadlessApp app) : IDisposable
         await viewModel.SaveNextToSvgFilesCommand.ExecuteAsync(null);
 
         Assert.Same(viewModel.Files[1], viewModel.SelectedFile);
+        Assert.Equal(AppPage.Convert, window.Get<INavigationService>().CurrentPage);
         Assert.Equal("css-blink.svg needs a hotspot", Assert.Single(notifications).Title);
         Assert.Empty(Directory.GetFiles(_directory.FullPath, "*.cur"));
 
@@ -192,12 +194,12 @@ public sealed class ConvertViewModelTests(HeadlessApp app) : IDisposable
     {
         await viewModel.AddAsync([Copy(StaticSvg)]);
         viewModel.SelectedFile!.Hotspot = new SvgPoint(3, 2);
-        Assert.Equal(["3, 2", "4, 3", "6, 4", "9, 6", "12, 8", "24, 16"], viewModel.Previews.Select(preview => preview.HotspotText));
+        Assert.Equal(["Hotspot 3, 2", "Hotspot 4, 3", "Hotspot 6, 4", "Hotspot 9, 6", "Hotspot 12, 8", "Hotspot 24, 16"], viewModel.Previews.Select(preview => preview.HotspotText));
 
         CursorSizes.TryCreate([16, 40], out CursorSizes? sizes);
         window.Get<ISettingsService>().Update(settings => settings with { Output = settings.Output with { Sizes = sizes! } });
 
-        Assert.Equal([(16, "1, 1"), (40, "3, 2")], viewModel.Previews.Select(preview => (preview.Size, preview.HotspotText)));
+        Assert.Equal([(16, "Hotspot 1, 1"), (40, "Hotspot 3, 2")], viewModel.Previews.Select(preview => (preview.Size, preview.HotspotText)));
     });
 
     [Fact]

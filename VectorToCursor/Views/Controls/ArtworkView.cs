@@ -11,8 +11,8 @@ namespace VectorToCursor.Views.Controls;
 /// <summary>Shows artwork as it will look in the cursor: rendered to whole screen pixels and playing at the cursor's frame rate.</summary>
 internal sealed class ArtworkView : Control
 {
-    // Larger views scale this up instead of rendering more pixels for every frame of an animation.
-    private const int MaximumRenderedSize = 1024;
+    // Animations with more pixels than this are scaled up instead, because every frame has to be drawn in time.
+    private const double MaximumAnimatedPixels = 1024 * 1024;
 
     public static readonly StyledProperty<ISvgArtwork?> ArtworkProperty = AvaloniaProperty.Register<ArtworkView, ISvgArtwork?>(nameof(Artwork));
 
@@ -20,17 +20,19 @@ internal sealed class ArtworkView : Control
 
     public static readonly StyledProperty<int> ImageSizeProperty = AvaloniaProperty.Register<ArtworkView, int>(nameof(ImageSize));
 
+    public static readonly StyledProperty<CanvasView?> ViewProperty = AvaloniaProperty.Register<ArtworkView, CanvasView?>(nameof(View));
+
     private WriteableBitmap? _bitmap;
+    private Frame? _drawnFrame;
     private AnimationTimeline? _timeline;
     private int _frameIndex;
     private double _screenScale = 1;
-    private bool _isOutdated = true;
     private bool _isPlaying;
 
     static ArtworkView()
     {
         AffectsMeasure<ArtworkView>(ImageSizeProperty);
-        AffectsRender<ArtworkView>(ArtworkProperty, ImageSizeProperty);
+        AffectsRender<ArtworkView>(ArtworkProperty, ImageSizeProperty, ViewProperty);
     }
 
     public ArtworkView() => LayoutUpdated += OnLayoutUpdated;
@@ -54,20 +56,26 @@ internal sealed class ArtworkView : Control
         set => SetValue(ImageSizeProperty, value);
     }
 
+    /// <summary>What to show of the artwork when it fills the control, or <see langword="null"/> for all of it without a margin.</summary>
+    public CanvasView? View
+    {
+        get => GetValue(ViewProperty);
+        set => SetValue(ViewProperty, value);
+    }
+
     public override void Render(DrawingContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        int size = ImageSize > 0 ? ImageSize : Math.Min(MaximumRenderedSize, (int)Math.Round(Math.Min(Bounds.Width, Bounds.Height) * _screenScale));
-        if (Artwork is not ISvgArtwork artwork || size <= 0)
+        if (Artwork is not ISvgArtwork artwork || Bounds.Width <= 0 || Bounds.Height <= 0)
             return;
 
-        if (_isOutdated || _bitmap?.PixelSize.Width != size)
-            DrawFrame(artwork, size);
+        Frame frame = ImageSize > 0 ? FrameOfImage(artwork) : FrameOfView(artwork);
+        if (frame != _drawnFrame)
+            Draw(artwork, frame);
 
-        double side = ImageSize > 0 ? ImageSize / _screenScale : Math.Min(Bounds.Width, Bounds.Height);
-        using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = size == MaximumRenderedSize ? BitmapInterpolationMode.HighQuality : BitmapInterpolationMode.None }))
-            context.DrawImage(_bitmap!, new Rect((Bounds.Width - side) / 2, (Bounds.Height - side) / 2, side, side));
+        using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = frame.IsScaledUp ? BitmapInterpolationMode.LowQuality : BitmapInterpolationMode.None }))
+            context.DrawImage(_bitmap!, frame.Target);
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -94,6 +102,7 @@ internal sealed class ArtworkView : Control
         base.OnDetachedFromVisualTree(e);
         _bitmap?.Dispose();
         _bitmap = null;
+        _drawnFrame = null;
     }
 
     private void OnLayoutUpdated(object? sender, EventArgs e)
@@ -109,7 +118,7 @@ internal sealed class ArtworkView : Control
     {
         _timeline = Artwork?.LoopDuration is TimeSpan loopDuration ? AnimationTimeline.Create(loopDuration, FrameRate) : null;
         _frameIndex = 0;
-        _isOutdated = true;
+        _drawnFrame = null;
         InvalidateVisual();
         if (_timeline is not null && !_isPlaying)
             RequestNextFrame();
@@ -132,22 +141,44 @@ internal sealed class ArtworkView : Control
         if (frameIndex != _frameIndex && IsEffectivelyVisible)
         {
             _frameIndex = frameIndex;
-            _isOutdated = true;
             InvalidateVisual();
         }
         RequestNextFrame();
     }
 
-    private void DrawFrame(ISvgArtwork artwork, int size)
+    private Frame FrameOfImage(ISvgArtwork artwork)
     {
-        if (_bitmap?.PixelSize.Width != size)
+        double side = ImageSize / _screenScale;
+        Point position = new(ToWholePixels((Bounds.Width - side) / 2), ToWholePixels((Bounds.Height - side) / 2));
+        return new Frame(new PixelSize(ImageSize, ImageSize), SquareFit.Create(artwork.Bounds, ImageSize).Placement, _frameIndex, new Rect(position, new Size(side, side)), IsScaledUp: false);
+    }
+
+    private Frame FrameOfView(ISvgArtwork artwork)
+    {
+        double pixels = Bounds.Width * Bounds.Height * _screenScale * _screenScale;
+        bool isScaledUp = _timeline is not null && pixels > MaximumAnimatedPixels;
+        double scale = isScaledUp ? _screenScale * Math.Sqrt(MaximumAnimatedPixels / pixels) : _screenScale;
+        PixelSize size = PixelSize.FromSize(Bounds.Size, scale);
+        Rect canvas = View?.CanvasIn(Bounds.Size) ?? new Rect(Bounds.Size).CenterRect(new Rect(0, 0, Math.Min(Bounds.Width, Bounds.Height), Math.Min(Bounds.Width, Bounds.Height)));
+        ArtworkPlacement placement = ArtworkPlacement.InSquare(artwork.Bounds, canvas.X * scale, canvas.Y * scale, canvas.Width * scale);
+        return new Frame(size, placement, _frameIndex, new Rect(size.ToSize(scale)), isScaledUp);
+    }
+
+    private double ToWholePixels(double length) => Math.Round(length * _screenScale) / _screenScale;
+
+    private void Draw(ISvgArtwork artwork, Frame frame)
+    {
+        if (_bitmap?.PixelSize != frame.Size)
         {
             _bitmap?.Dispose();
-            _bitmap = new WriteableBitmap(new PixelSize(size, size), new Vector(96, 96), PixelFormat.Rgba8888, AlphaFormat.Premul);
+            _bitmap = new WriteableBitmap(frame.Size, new Vector(96, 96), PixelFormat.Rgba8888, AlphaFormat.Premul);
         }
 
         using ILockedFramebuffer buffer = _bitmap.Lock();
-        artwork.Draw(SquareFit.Create(artwork.Bounds, size), _timeline?.TimeOf(_frameIndex) ?? TimeSpan.Zero, buffer.Address, buffer.RowBytes);
-        _isOutdated = false;
+        artwork.Draw(frame.Placement, frame.Size.Width, frame.Size.Height, _timeline?.TimeOf(frame.Index) ?? TimeSpan.Zero, buffer.Address, buffer.RowBytes);
+        _drawnFrame = frame;
     }
+
+    /// <summary>What the bitmap contains and where in the control it goes.</summary>
+    private readonly record struct Frame(PixelSize Size, ArtworkPlacement Placement, int Index, Rect Target, bool IsScaledUp);
 }

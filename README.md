@@ -19,8 +19,9 @@ Vector To Cursor converts SVG files into Windows cursors (`.cur`), and animated 
 ## Usage
 
 1. Drop your SVG files onto the window, or pick them with **Choose files**.
-2. Click where each cursor points. The hotspot snaps to the corners, edges and center of the artwork. The arrow keys nudge it, and you can type its coordinates.
-3. Save the selected cursor, or choose **Save all** to save every cursor next to its SVG file, to a folder or as a ZIP archive.
+2. Click where each cursor points. The hotspot snaps to the corners, edges and center of the artwork. Scroll to zoom in for more precision, nudge it with the arrow keys, or type its coordinates.
+3. Open **Preview** to see a cursor in every size, and hover one to try it as your pointer.
+4. Save the selected cursor, or choose **Save all** to save every cursor next to its SVG file, to a folder or as a ZIP archive.
 
 To turn the saved cursors into a pointer scheme that others can install, use [Cursor Installer Creator](https://github.com/Der-Floh/Cursor-Installer-Creator).
 
@@ -28,7 +29,7 @@ To turn the saved cursors into a pointer scheme that others can install, use [Cu
 
 - Convert several SVG files at once
 - Drag and Drop SVG files
-- Set the hotspot with the mouse, the keyboard or by typing it
+- Set the hotspot with the mouse, the keyboard or by typing it, and zoom in up to 32 times to place it exactly
 - Preview every cursor in its actual sizes, on a light and a dark background, and try it as your pointer
 - Animated cursors from CSS and SMIL animations
 - Choose the sizes, the image format, the edge color and the frame rate
@@ -49,7 +50,7 @@ Version 1 was a command-line tool, which this app replaces. Installing version 2
 ### Hotspot
 
 - **Coordinates:** they use the SVG's own coordinate system, the units of its `viewBox`, or pixels if it has none. You can read the point straight from your vector editor.
-- **Scaling:** for each size the point is scaled like the artwork, then rounded down to the pixel that contains it. The preview shows that pixel below every size.
+- **Scaling:** for each size the point is scaled like the artwork, then rounded down to the pixel that contains it. The Preview page shows that pixel for every size.
 
 ### Rendering
 

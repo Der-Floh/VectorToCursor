@@ -102,12 +102,29 @@ public sealed class SkiaSvgLoaderTests
         Rgba[] target = [.. Enumerable.Repeat(new Rgba(untouched, untouched, untouched, untouched), stride * size)];
 
         fixed (Rgba* pixels = target)
-            artwork.Draw(SquareFit.Create(artwork.Bounds, size), TimeSpan.Zero, (nint)pixels, stride * sizeof(Rgba));
+            artwork.Draw(SquareFit.Create(artwork.Bounds, size).Placement, size, size, TimeSpan.Zero, (nint)pixels, stride * sizeof(Rgba));
 
         Rgba drawn = target[16 * stride + 16];
         Assert.InRange(drawn.A, (byte)127, (byte)128);
         Assert.InRange(drawn.R, drawn.A - 1, drawn.A + 1);
         Assert.Equal(untouched, target[16 * stride + size].A);
+    }
+
+    // left-half.svg is black from x 0 to 16 of its 32 units.
+    [Fact]
+    public unsafe void Draw_MagnifiedPart_CutsOffTheRest()
+    {
+        using ISvgArtwork artwork = Load("left-half.svg");
+        Rgba[] target = new Rgba[20 * 10];
+
+        fixed (Rgba* pixels = target)
+            artwork.Draw(new ArtworkPlacement(Scale: 100, OffsetX: -1590, OffsetY: -500), 20, 10, TimeSpan.Zero, (nint)pixels, 20 * sizeof(Rgba));
+
+        for (int row = 0; row < 10; row++)
+        {
+            Assert.Equal(Opaque, target[row * 20 + 9].A);
+            Assert.Equal(Transparent, target[row * 20 + 10].A);
+        }
     }
 
     [Fact]
