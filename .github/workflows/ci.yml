@@ -18,21 +18,38 @@ jobs:
     with:
       projects: >-
         [
-        {"name": "cli", "project": "VectorToCursor/VectorToCursor.csproj", "wasm": false}
+        {"name": "desktop", "project": "VectorToCursor.Desktop/VectorToCursor.Desktop.csproj", "wasm": false},
+        {"name": "web", "project": "VectorToCursor.Browser/VectorToCursor.Browser.csproj", "wasm": true}
         ]
       test-project: VectorToCursor.Tests/VectorToCursor.Tests.csproj
-      publish-project: VectorToCursor/VectorToCursor.csproj
-      publish-profile: FolderProfile
+      publish-project: VectorToCursor.Desktop/VectorToCursor.Desktop.csproj
+      publish-profile: winx64
       author: Der_Floh
       package-name: VectorToCursor
       splash-image: Assets/icon-x256.png
-      shortcuts: None
-      plain-portable: true
-    secrets:
-      SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
+
+  browser:
+    name: Publish web
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: Der-Floh/Der-Floh/.github/actions/setup-dotnet@v1
+
+      - name: Install wasm-tools
+        run: dotnet workload install wasm-tools
+
+      - name: Publish
+        run: dotnet publish VectorToCursor.Browser -c Release -o publish-output -clp:ForceConsoleColor
+
+      - name: Check the icons were published with the app
+        run: test -f publish-output/wwwroot/favicon.ico && test -f publish-output/wwwroot/icon.svg && test -f publish-output/wwwroot/icon-x256.png
 
   automerge:
-    needs: ci
+    needs: [ci, browser]
     permissions:
       contents: write
       pull-requests: write

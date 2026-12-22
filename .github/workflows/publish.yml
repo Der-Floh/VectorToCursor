@@ -17,13 +17,9 @@ jobs:
   publish:
     uses: Der-Floh/Der-Floh/.github/workflows/app-publish.yml@v1
     with:
-      project-path: VectorToCursor/VectorToCursor.csproj
-      publish-profile: FolderProfile
+      project-path: VectorToCursor.Desktop/VectorToCursor.Desktop.csproj
       author: Der_Floh
       package-name: VectorToCursor
       splash-image: Assets/icon-x256.png
-      shortcuts: None
-      plain-portable: true
     secrets:
-      SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
       WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_CREATE_GITHUB_TOKEN }}
