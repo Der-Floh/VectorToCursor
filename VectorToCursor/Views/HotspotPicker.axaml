@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+             xmlns:controls="using:VectorToCursor.Views.Controls"
+             xmlns:vm="using:VectorToCursor.ViewModels"
+             x:Class="VectorToCursor.Views.HotspotPicker"
+             x:DataType="vm:CursorFileViewModel"
+             x:Name="Root">
+
+    <Grid RowDefinitions="*,Auto,Auto" RowSpacing="8">
+        <Border Classes="pickerBox">
+            <Panel>
+                <controls:Checkerboard View="{Binding #Canvas.View}"/>
+                <controls:ArtworkView Artwork="{Binding Artwork}" FrameRate="{Binding #Root.FrameRate}" View="{Binding #Canvas.View}"/>
+                <controls:HotspotCanvas Name="Canvas" File="{Binding}" AutomationProperties.Name="Hotspot" AutomationProperties.HelpText="Use the arrow keys to move the hotspot, and plus and minus to zoom"/>
+                <Border Classes="hotspotHint" IsHitTestVisible="False" IsVisible="{Binding NeedsHotspot, FallbackValue=False}">
+                    <TextBlock Text="Click where this cursor points" TextWrapping="Wrap"/>
+                </Border>
+            </Panel>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+            <Grid Classes="coordinates" ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="8">
+                <TextBlock Text="X" VerticalAlignment="Center"/>
+                <TextBox Grid.Column="1" AutomationProperties.Name="Hotspot X in SVG units" PlaceholderText="Not set" Text="{Binding HotspotXText}" Classes.error="{Binding HasHotspotXError, FallbackValue=False}" LostFocus="HotspotBox_LostFocus"/>
+                <TextBlock Grid.Column="2" Text="Y" VerticalAlignment="Center"/>
+                <TextBox Grid.Column="3" AutomationProperties.Name="Hotspot Y in SVG units" PlaceholderText="Not set" Text="{Binding HotspotYText}" Classes.error="{Binding HasHotspotYError, FallbackValue=False}" LostFocus="HotspotBox_LostFocus"/>
+            </Grid>
+            <StackPanel Classes="zoomBar">
+                <Button Theme="{StaticResource SubtleIconButtonTheme}" ToolTip.Tip="Zoom out" AutomationProperties.Name="Zoom out" IsEnabled="{Binding !#Canvas.View.IsWhole}" Click="ZoomOut_Click">
+                    <ic:FluentIcon Icon="ZoomOut" FontSize="20"/>
+                </Button>
+                <TextBlock Classes="zoomLevel" Text="{Binding #Canvas.View.Zoom, StringFormat='{}{0:0%}'}" AutomationProperties.Name="{Binding #Canvas.View.Zoom, StringFormat='Zoom {0:0%}'}"/>
+                <Button Theme="{StaticResource SubtleIconButtonTheme}" ToolTip.Tip="Zoom in" AutomationProperties.Name="Zoom in" IsEnabled="{Binding !#Canvas.View.IsClosest}" Click="ZoomIn_Click">
+                    <ic:FluentIcon Icon="ZoomIn" FontSize="20"/>
+                </Button>
+                <Button Theme="{StaticResource SubtleIconButtonTheme}" ToolTip.Tip="Show everything" AutomationProperties.Name="Show everything" IsEnabled="{Binding !#Canvas.View.IsWhole}" Click="ShowWhole_Click">
+                    <ic:FluentIcon Icon="ZoomFit" FontSize="20"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Spacing="4">
+            <TextBlock Classes="caption error" TextWrapping="Wrap" Text="{Binding HotspotError}" IsVisible="{Binding HotspotError, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"/>
+            <TextBlock Classes="caption secondary wideOnly" TextWrapping="Wrap" Text="Click or drag to set the hotspot. It snaps to the corners, edges and center of the artwork. The arrow keys nudge it, and with Shift by a tenth as much."/>
+            <TextBlock Classes="caption secondary wideOnly" TextWrapping="Wrap" Text="Scroll to zoom in and out. Drag with the right mouse button to move the artwork while it is zoomed in."/>
+            <TextBlock Classes="caption secondary compactOnly" TextWrapping="Wrap" Text="Tap or drag to set the hotspot. It snaps to the corners, edges and center of the artwork. Zoom in with two fingers."/>
+        </StackPanel>
+    </Grid>
+
+</UserControl>

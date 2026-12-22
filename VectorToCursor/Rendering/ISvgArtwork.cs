@@ -1,10 +1,11 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 using VectorToCursor.Domain;
 
 namespace VectorToCursor.Rendering;
 
-/// <summary>A loaded SVG that can be rendered at any cursor size and, when animated, at any point of its animation.</summary>
+/// <summary>
+/// A loaded SVG that can be rendered at any size and, when animated, at any point of its animation. Not safe for use from
+/// several threads at once.
+/// </summary>
 internal interface ISvgArtwork : IDisposable
 {
     /// <summary>The SVG's coordinate system: its viewBox, or its pixel size when it has none.</summary>
@@ -14,8 +15,14 @@ internal interface ISvgArtwork : IDisposable
     TimeSpan? LoopDuration { get; }
 
     /// <summary>
-    /// Renders the artwork as it looks at <paramref name="time"/> into a new square image of <c>fit.Size</c> pixels with
-    /// straight (unpremultiplied) alpha. Static artwork ignores the time.
+    /// Renders the artwork as it looks at <paramref name="time"/> into a new image of <c>fit.Size</c> pixels. Static artwork
+    /// ignores the time.
     /// </summary>
-    Image<Rgba32> Render(SquareFit fit, TimeSpan time);
+    SquareImage Render(SquareFit fit, TimeSpan time);
+
+    /// <summary>
+    /// Draws the artwork as it looks at <paramref name="time"/> over the <paramref name="height"/> rows of RGBA pixels at
+    /// <paramref name="pixels"/>, with premultiplied alpha. Whatever lies outside that image is cut off.
+    /// </summary>
+    void Draw(ArtworkPlacement placement, int width, int height, TimeSpan time, nint pixels, int rowBytes);
 }

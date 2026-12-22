@@ -23,14 +23,11 @@ internal sealed class AniEncoder : IAnimatedCursorEncoder
     // AF_SEQUENCE: a 'seq ' chunk names the frame of each step.
     private const int StepsAreSequenced = 0x2;
 
-    public void Encode(AnimationSequence sequence, Stream destination)
+    public byte[] Encode(AnimationSequence sequence)
     {
         ArgumentNullException.ThrowIfNull(sequence);
-        ArgumentNullException.ThrowIfNull(destination);
         if (sequence.Steps.Count == 0)
             throw new ArgumentException("An animated cursor needs at least one frame.", nameof(sequence));
-        if (!destination.CanWrite)
-            throw new ArgumentException("The destination stream must be writable.", nameof(destination));
 
         IReadOnlyList<AnimationStep> steps = sequence.Steps;
         int[]? rates = steps.All(step => step.Jiffies == steps[0].Jiffies) ? null : [.. steps.Select(step => step.Jiffies)];
@@ -40,6 +37,8 @@ internal sealed class AniEncoder : IAnimatedCursorEncoder
         int listSize = checked(FourCcSize + sequence.Frames.Sum(frame => ChunkHeaderSize + Padded(frame.Length)));
         int riffSize = checked(FourCcSize + ChunkHeaderSize + HeaderSize + ArrayChunkSize(rates) + ArrayChunkSize(order) + ChunkHeaderSize + listSize);
 
+        byte[] file = new byte[checked(ChunkHeaderSize + riffSize)];
+        using MemoryStream destination = new(file);
         WriteChunkHeader(destination, "RIFF", riffSize);
         WriteFourCc(destination, "ACON");
         WriteChunkHeader(destination, "anih", HeaderSize);
@@ -52,6 +51,7 @@ internal sealed class AniEncoder : IAnimatedCursorEncoder
         WriteFourCc(destination, "fram");
         foreach (byte[] frame in sequence.Frames)
             WriteChunk(destination, "icon", frame);
+        return file;
     }
 
     private static bool ShowsFramesInStoredOrder(AnimationSequence sequence) =>

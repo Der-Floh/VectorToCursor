@@ -1,5 +1,4 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using VectorToCursor.Domain;
 
 namespace VectorToCursor.Cursors;
 
@@ -17,114 +16,148 @@ internal static class ColorBleed
     /// average color of the band's outermost ring. Only pixels without a reliable color of their own change, and alpha never
     /// changes. A band width of 0 leaves the image untouched.
     /// </summary>
-    public static void Apply(Image<Rgba32> image, int bandWidth)
+    public static void Apply(SquareImage image, int bandWidth)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentOutOfRangeException.ThrowIfNegative(bandWidth);
-        if (bandWidth == 0)
-            return;
-
-        Rgba32[] pixels = new Rgba32[image.Width * image.Height];
-        image.CopyPixelDataTo(pixels);
-        if (!new BleedPass(pixels, image.Width, image.Height).TryRun(bandWidth))
-            return;
-
-        image.ProcessPixelRows(accessor =>
-        {
-            for (int y = 0; y < accessor.Height; y++)
-                pixels.AsSpan(y * accessor.Width, accessor.Width).CopyTo(accessor.GetRowSpan(y));
-        });
+        if (bandWidth > 0)
+            new BleedPass(image).Run(bandWidth);
     }
 
+    // Works on a copy with a border of one pixel, so that every pixel of the image has eight neighbors.
     private sealed class BleedPass
     {
         private const int Source = 0;
         private const int Unreached = -1;
+        private const int Outside = int.MaxValue;
+        private const int BorderWidth = 1;
 
-        // Straight neighbors first, so pixels equally near two edges follow the axes instead of skewing diagonally.
-        private static readonly (int Dx, int Dy)[] NeighborOffsets = [(0, -1), (-1, 0), (1, 0), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)];
-
-        private readonly Rgba32[] _pixels;
-        private readonly int _width;
-        private readonly int _height;
+        private readonly SquareImage _image;
+        private readonly int _stride;
         private readonly int[] _ring;
-        private readonly Rgba32[] _colors;
+        private readonly Rgba[] _colors;
+        private readonly int[] _neighborOffsets;
+        private readonly int[] _reached;
+        private int _reachedCount;
 
-        public BleedPass(Rgba32[] pixels, int width, int height)
+        public BleedPass(SquareImage image)
         {
-            _pixels = pixels;
-            _width = width;
-            _height = height;
-            _ring = new int[pixels.Length];
-            Array.Fill(_ring, Unreached);
-            _colors = [.. pixels];
-        }
+            _image = image;
+            _stride = image.Size + 2 * BorderWidth;
+            _ring = new int[_stride * _stride];
+            _colors = new Rgba[_ring.Length];
+            _reached = new int[image.Pixels.Length];
+            // Straight neighbors first, so pixels equally near two edges follow the axes instead of skewing diagonally.
+            _neighborOffsets = [-_stride, -1, 1, _stride, -_stride - 1, -_stride + 1, _stride - 1, _stride + 1];
 
-        /// <returns><see langword="false"/> when the image has no visible pixel to take colors from.</returns>
-        public bool TryRun(int bandWidth)
-        {
-            List<int> sources = FindSources();
-            if (sources.Count == 0)
-                return false;
-
-            sources.ForEach(index => _ring[index] = Source);
-            List<int> outermostRing = SpreadBand(sources, bandWidth);
-            FillBeyondBand(Average(outermostRing));
-            WriteTargetColors();
-            return true;
-        }
-
-        // Pixels whose own color is reliable; when the whole artwork is fainter than that, every visible pixel counts.
-        private List<int> FindSources()
-        {
-            List<int> reliable = IndicesWhere(pixel => pixel.A >= MinimumColorAlpha);
-            return reliable.Count > 0 ? reliable : IndicesWhere(pixel => pixel.A > 0);
-        }
-
-        private List<int> IndicesWhere(Func<Rgba32, bool> predicate) => [.. Enumerable.Range(0, _pixels.Length).Where(index => predicate(_pixels[index]))];
-
-        // Ring k only reads ring k - 1, so the result does not depend on the order in which pixels are discovered.
-        private List<int> SpreadBand(List<int> sources, int bandWidth)
-        {
-            List<int> previous = sources;
-            for (int distance = 1; distance <= bandWidth; distance++)
+            Array.Fill(_ring, Outside);
+            for (int y = 0; y < image.Size; y++)
             {
-                List<int> current = DiscoverRing(previous, distance);
-                if (current.Count == 0)
-                    break;
-
-                foreach (int index in current)
-                    _colors[index] = distance == 1 ? MostOpaqueSourceNeighbor(index) : _colors[FirstNeighborInRing(index, distance - 1)];
-                previous = current;
+                _ring.AsSpan(RowStart(y), image.Size).Fill(Unreached);
+                RowOf(y).CopyTo(_colors.AsSpan(RowStart(y)));
             }
-            return previous;
         }
 
-        private List<int> DiscoverRing(List<int> previous, int distance)
+        public void Run(int bandWidth)
         {
-            List<int> ring = [];
-            foreach (int index in previous)
-            {
-                foreach (int neighbor in Neighbors(index))
-                {
-                    if (_ring[neighbor] != Unreached)
-                        continue;
+            ReachSources(MinimumColorAlpha);
+            // When the whole artwork is fainter than that, every visible pixel counts.
+            if (_reachedCount == 0)
+                ReachSources(minimumAlpha: 1);
+            if (_reachedCount == 0)
+                return;
 
-                    _ring[neighbor] = distance;
-                    ring.Add(neighbor);
+            FillBeyondBand(AverageColor(SpreadBand(bandWidth)));
+            WriteColors();
+        }
+
+        private void ReachSources(byte minimumAlpha)
+        {
+            for (int y = 0; y < _image.Size; y++)
+            {
+                for (int index = RowStart(y); index < RowStart(y) + _image.Size; index++)
+                {
+                    if (_colors[index].A >= minimumAlpha)
+                        Reach(index, Source);
                 }
             }
-            return ring;
+        }
+
+        // Ring k only reads ring k - 1, so the result does not depend on the order in which pixels are reached.
+        private ReadOnlySpan<int> SpreadBand(int bandWidth)
+        {
+            int start = 0;
+            for (int distance = 1; distance <= bandWidth; distance++)
+            {
+                int end = _reachedCount;
+                for (int position = start; position < end; position++)
+                    ReachNeighbors(_reached[position], distance);
+                if (_reachedCount == end)
+                    break;
+
+                for (int position = end; position < _reachedCount; position++)
+                {
+                    int index = _reached[position];
+                    _colors[index] = distance == 1 ? MostOpaqueSourceAround(index) : FirstColorAround(index, distance - 1);
+                }
+                start = end;
+            }
+            return _reached.AsSpan(start, _reachedCount - start);
+        }
+
+        private void ReachNeighbors(int index, int distance)
+        {
+            foreach (int offset in _neighborOffsets)
+            {
+                if (_ring[index + offset] == Unreached)
+                    Reach(index + offset, distance);
+            }
+        }
+
+        private void Reach(int index, int distance)
+        {
+            _ring[index] = distance;
+            _reached[_reachedCount++] = index;
         }
 
         // Faint anti-aliasing pixels carry the least reliable color, so the first ring copies from the most opaque edge pixel.
-        private Rgba32 MostOpaqueSourceNeighbor(int index) =>
-            _pixels[Neighbors(index).Where(neighbor => _ring[neighbor] == Source).MaxBy(neighbor => _pixels[neighbor].A)];
+        private Rgba MostOpaqueSourceAround(int index)
+        {
+            Rgba mostOpaque = default;
+            foreach (int offset in _neighborOffsets)
+            {
+                if (_ring[index + offset] == Source && _colors[index + offset].A > mostOpaque.A)
+                    mostOpaque = _colors[index + offset];
+            }
+            return mostOpaque;
+        }
 
-        private int FirstNeighborInRing(int index, int ring) => Neighbors(index).First(neighbor => _ring[neighbor] == ring);
+        private Rgba FirstColorAround(int index, int ring)
+        {
+            foreach (int offset in _neighborOffsets)
+            {
+                if (_ring[index + offset] == ring)
+                    return _colors[index + offset];
+            }
+            throw new InvalidOperationException("Every reached pixel has a neighbor in the previous ring.");
+        }
+
+        private Rgba AverageColor(ReadOnlySpan<int> indices)
+        {
+            long red = 0, green = 0, blue = 0;
+            foreach (int index in indices)
+            {
+                red += _colors[index].R;
+                green += _colors[index].G;
+                blue += _colors[index].B;
+            }
+            return new Rgba(Average(red, indices.Length), Average(green, indices.Length), Average(blue, indices.Length), 0);
+        }
+
+        private static byte Average(long sum, int count) => (byte)Math.Round((double)sum / count);
 
         // No scaler reads that far from an edge, so one flat color keeps the area compressible.
-        private void FillBeyondBand(Rgba32 color)
+        private void FillBeyondBand(Rgba color)
         {
             for (int index = 0; index < _ring.Length; index++)
             {
@@ -133,40 +166,18 @@ internal static class ColorBleed
             }
         }
 
-        private Rgba32 Average(List<int> indices)
+        private void WriteColors()
         {
-            double red = 0, green = 0, blue = 0;
-            foreach (int index in indices)
+            for (int y = 0; y < _image.Size; y++)
             {
-                red += _colors[index].R;
-                green += _colors[index].G;
-                blue += _colors[index].B;
-            }
-            return new Rgba32(ToByte(red / indices.Count), ToByte(green / indices.Count), ToByte(blue / indices.Count));
-        }
-
-        private static byte ToByte(double channel) => (byte)Math.Round(channel);
-
-        private void WriteTargetColors()
-        {
-            for (int index = 0; index < _pixels.Length; index++)
-            {
-                if (_ring[index] != Source)
-                    _pixels[index] = new Rgba32(_colors[index].R, _colors[index].G, _colors[index].B, _pixels[index].A);
+                Span<Rgba> row = RowOf(y);
+                for (int x = 0; x < row.Length; x++)
+                    row[x] = _colors[RowStart(y) + x] with { A = row[x].A };
             }
         }
 
-        private IEnumerable<int> Neighbors(int index)
-        {
-            int x = index % _width;
-            int y = index / _width;
-            foreach ((int dx, int dy) in NeighborOffsets)
-            {
-                int neighborX = x + dx;
-                int neighborY = y + dy;
-                if (neighborX >= 0 && neighborY >= 0 && neighborX < _width && neighborY < _height)
-                    yield return neighborY * _width + neighborX;
-            }
-        }
+        private Span<Rgba> RowOf(int y) => _image.Pixels.AsSpan(y * _image.Size, _image.Size);
+
+        private int RowStart(int y) => (y + BorderWidth) * _stride + BorderWidth;
     }
 }

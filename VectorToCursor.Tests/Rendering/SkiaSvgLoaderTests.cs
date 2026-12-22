@@ -1,5 +1,5 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
+using System.Text;
+using VectorToCursor.Cursors;
 using VectorToCursor.Domain;
 using VectorToCursor.Rendering;
 
@@ -23,9 +23,9 @@ public sealed class SkiaSvgLoaderTests
     [InlineData(256)]
     public void Render_DrawsArtworkScaledToSize(int size)
     {
-        using Image<Rgba32> image = Render("left-half.svg", size);
+        SquareImage image = Render("left-half.svg", size);
 
-        Assert.Equal(new Rgba32(0, 0, 0, Opaque), image[size / 4, size / 2]);
+        Assert.Equal(new Rgba(0, 0, 0, Opaque), image[size / 4, size / 2]);
         Assert.Equal(Transparent, image[size * 3 / 4, size / 2].A);
     }
 
@@ -35,19 +35,13 @@ public sealed class SkiaSvgLoaderTests
     [InlineData("left-half-no-viewbox.svg")]
     public void Render_EquivalentCoordinateSystems_ProduceIdenticalPixels(string fileName)
     {
-        foreach (int size in CursorSizes.Default.Values)
-        {
-            using Image<Rgba32> expected = Render("left-half.svg", size);
-            using Image<Rgba32> actual = Render(fileName, size);
-
-            AssertPixelsEqual(expected, actual);
-        }
+        Assert.All(CursorSizes.Default.Values, size => Assert.Equal(Render("left-half.svg", size).Pixels, Render(fileName, size).Pixels));
     }
 
     [Fact]
     public void Load_ViewBox_DefinesBounds()
     {
-        using ISvgArtwork artwork = _loader.Load(TestFiles.PathOf("left-half-offset.svg"));
+        using ISvgArtwork artwork = Load("left-half-offset.svg");
 
         Assert.Equal(new ArtworkBounds(-16, -16, 32, 32), artwork.Bounds);
     }
@@ -55,7 +49,7 @@ public sealed class SkiaSvgLoaderTests
     [Fact]
     public void Load_ViewBoxWithDifferentSize_UsesViewBoxUnits()
     {
-        using ISvgArtwork artwork = _loader.Load(TestFiles.PathOf("left-half-scaled.svg"));
+        using ISvgArtwork artwork = Load("left-half-scaled.svg");
 
         Assert.Equal(new ArtworkBounds(0, 0, 32, 32), artwork.Bounds);
     }
@@ -63,7 +57,7 @@ public sealed class SkiaSvgLoaderTests
     [Fact]
     public void Load_NoViewBox_UsesPixelSize()
     {
-        using ISvgArtwork artwork = _loader.Load(TestFiles.PathOf("left-half-no-viewbox.svg"));
+        using ISvgArtwork artwork = Load("left-half-no-viewbox.svg");
 
         Assert.Equal(new ArtworkBounds(0, 0, 32, 32), artwork.Bounds);
     }
@@ -71,7 +65,7 @@ public sealed class SkiaSvgLoaderTests
     [Fact]
     public void Render_TallArtwork_IsCenteredWithTransparentMargins()
     {
-        using Image<Rgba32> image = Render("tall.svg", 32);
+        SquareImage image = Render("tall.svg", 32);
 
         Assert.Equal(Transparent, image[7, 16].A);
         Assert.Equal(Opaque, image[8, 16].A);
@@ -82,7 +76,7 @@ public sealed class SkiaSvgLoaderTests
     [Fact]
     public void Render_OverflowVisibleContent_StaysOutOfMargins()
     {
-        using Image<Rgba32> image = Render("overflow-visible.svg", 32);
+        SquareImage image = Render("overflow-visible.svg", 32);
 
         Assert.Equal(Transparent, image[0, 16].A);
         Assert.Equal(Opaque, image[16, 16].A);
@@ -92,19 +86,71 @@ public sealed class SkiaSvgLoaderTests
     [Fact]
     public void Render_SemiTransparentFill_HasStraightAlpha()
     {
-        using Image<Rgba32> image = Render("semi-transparent.svg", 32);
+        Rgba pixel = Render("semi-transparent.svg", 32)[16, 16];
 
-        Rgba32 pixel = image[16, 16];
         Assert.InRange(pixel.R, (byte)254, (byte)255);
         Assert.InRange(pixel.A, (byte)127, (byte)128);
     }
 
     [Fact]
+    public unsafe void Draw_WritesPremultipliedPixelsAndNothingBetweenTheRows()
+    {
+        const int size = 32;
+        const int stride = size + 3;
+        const byte untouched = 0xCD;
+        using ISvgArtwork artwork = Load("semi-transparent.svg");
+        Rgba[] target = [.. Enumerable.Repeat(new Rgba(untouched, untouched, untouched, untouched), stride * size)];
+
+        fixed (Rgba* pixels = target)
+            artwork.Draw(SquareFit.Create(artwork.Bounds, size).Placement, size, size, TimeSpan.Zero, (nint)pixels, stride * sizeof(Rgba));
+
+        Rgba drawn = target[16 * stride + 16];
+        Assert.InRange(drawn.A, (byte)127, (byte)128);
+        Assert.InRange(drawn.R, drawn.A - 1, drawn.A + 1);
+        Assert.Equal(untouched, target[16 * stride + size].A);
+    }
+
+    // left-half.svg is black from x 0 to 16 of its 32 units.
+    [Fact]
+    public unsafe void Draw_MagnifiedPart_CutsOffTheRest()
+    {
+        using ISvgArtwork artwork = Load("left-half.svg");
+        Rgba[] target = new Rgba[20 * 10];
+
+        fixed (Rgba* pixels = target)
+            artwork.Draw(new ArtworkPlacement(Scale: 100, OffsetX: -1590, OffsetY: -500), 20, 10, TimeSpan.Zero, (nint)pixels, 20 * sizeof(Rgba));
+
+        for (int row = 0; row < 10; row++)
+        {
+            Assert.Equal(Opaque, target[row * 20 + 9].A);
+            Assert.Equal(Transparent, target[row * 20 + 10].A);
+        }
+    }
+
+    [Fact]
+    public void Render_ImageNextToTheSvg_IsDrawn()
+    {
+        using TemporaryDirectory directory = new();
+        File.WriteAllBytes(directory.PathOf("red.png"), PngImage.Encode(TestImages.Create(4, (_, _) => new Rgba(255, 0, 0, 255))));
+        File.WriteAllText(directory.PathOf("image.svg"), """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><image href="red.png" width="32" height="32" /></svg>""");
+
+        SquareImage image = Render(TestFiles.LoadFrom(directory.PathOf("image.svg")), 32);
+
+        Assert.Equal(new Rgba(255, 0, 0, Opaque), image[16, 16]);
+    }
+
+    [Fact]
+    public void Render_ImageNextToASvgWithoutAPath_IsLeftOut()
+    {
+        SquareImage image = Render(Source("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><image href="red.png" width="32" height="32" /></svg>"""), 32);
+
+        Assert.All(image.Pixels, pixel => Assert.Equal(Transparent, pixel.A));
+    }
+
+    [Fact]
     public void Render_MissingImage_DrawsNoPlaceholder()
     {
-        using Image<Rgba32> image = Render("missing-image.svg", 32);
-
-        Assert.True(IsFullyTransparent(image));
+        Assert.All(Render("missing-image.svg", 32).Pixels, pixel => Assert.Equal(Transparent, pixel.A));
     }
 
     [Theory]
@@ -114,13 +160,22 @@ public sealed class SkiaSvgLoaderTests
     [InlineData("root-transform.svg")]
     public void Load_UnusableSvg_ThrowsConversionException(string fileName)
     {
-        Assert.Throws<CursorConversionException>(() => _loader.Load(TestFiles.PathOf(fileName)));
+        Assert.Throws<CursorConversionException>(() => Load(fileName));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Not an SVG")]
+    [InlineData("<html><body>Not an SVG</body></html>")]
+    public void Load_OtherContent_ThrowsConversionException(string content)
+    {
+        Assert.Throws<CursorConversionException>(() => _loader.Load(Source(content)));
     }
 
     [Fact]
     public void Render_AfterDispose_Throws()
     {
-        ISvgArtwork artwork = _loader.Load(TestFiles.PathOf("left-half.svg"));
+        ISvgArtwork artwork = Load("left-half.svg");
         SquareFit fit = SquareFit.Create(artwork.Bounds, 32);
         artwork.Dispose();
 
@@ -132,7 +187,7 @@ public sealed class SkiaSvgLoaderTests
     [InlineData("static-styled.svg")]
     public void Load_StaticSvg_HasNoLoop(string fileName)
     {
-        using ISvgArtwork artwork = _loader.Load(TestFiles.PathOf(fileName));
+        using ISvgArtwork artwork = Load(fileName);
 
         Assert.Null(artwork.LoopDuration);
     }
@@ -143,7 +198,7 @@ public sealed class SkiaSvgLoaderTests
     [InlineData("css-blink-use.svg")]
     public void Load_AnimatedSvg_HasLoopOfItsAnimation(string fileName)
     {
-        using ISvgArtwork artwork = _loader.Load(TestFiles.PathOf(fileName));
+        using ISvgArtwork artwork = Load(fileName);
 
         Assert.Equal(BlinkLoop, artwork.LoopDuration);
     }
@@ -156,9 +211,9 @@ public sealed class SkiaSvgLoaderTests
     [InlineData("css-blink.svg", 200, Opaque)]
     public void Render_AnimatedSvg_ShowsTheMomentOfItsLoop(string fileName, int milliseconds, int expectedAlpha)
     {
-        using ISvgArtwork artwork = _loader.Load(TestFiles.PathOf(fileName));
+        using ISvgArtwork artwork = Load(fileName);
 
-        using Image<Rgba32> image = artwork.Render(SquareFit.Create(artwork.Bounds, 32), TimeSpan.FromMilliseconds(milliseconds));
+        SquareImage image = artwork.Render(SquareFit.Create(artwork.Bounds, 32), TimeSpan.FromMilliseconds(milliseconds));
 
         Assert.InRange(image[16, 16].A, expectedAlpha - 1, expectedAlpha + 1);
     }
@@ -166,21 +221,19 @@ public sealed class SkiaSvgLoaderTests
     [Fact]
     public void Render_AnimatedSvgBackInTime_ShowsEarlierMoment()
     {
-        using ISvgArtwork artwork = _loader.Load(TestFiles.PathOf("css-blink.svg"));
+        using ISvgArtwork artwork = Load("css-blink.svg");
         SquareFit fit = SquareFit.Create(artwork.Bounds, 32);
 
-        using Image<Rgba32> later = artwork.Render(fit, TimeSpan.FromMilliseconds(150));
-        using Image<Rgba32> earlier = artwork.Render(fit, TimeSpan.FromMilliseconds(50));
+        SquareImage later = artwork.Render(fit, TimeSpan.FromMilliseconds(150));
+        SquareImage earlier = artwork.Render(fit, TimeSpan.FromMilliseconds(50));
 
         Assert.True(earlier[16, 16].A > later[16, 16].A);
     }
 
     [Fact]
-    public void Load_UnsupportedAnimation_ThrowsConversionExceptionNamingTheFile()
+    public void Load_UnsupportedAnimation_ThrowsConversionExceptionSayingWhy()
     {
-        using TemporaryDirectory directory = new();
-        string path = directory.PathOf("paused.svg");
-        File.WriteAllText(path, """
+        SvgSource source = Source("""
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
               <style>
                 rect { animation: blink 1s paused; }
@@ -190,39 +243,20 @@ public sealed class SkiaSvgLoaderTests
             </svg>
             """);
 
-        CursorConversionException exception = Assert.Throws<CursorConversionException>(() => _loader.Load(path));
+        CursorConversionException exception = Assert.Throws<CursorConversionException>(() => _loader.Load(source));
 
-        Assert.Contains(path, exception.Message);
         Assert.Contains("paused", exception.Message);
     }
 
-    private Image<Rgba32> Render(string fileName, int size)
+    private static SvgSource Source(string content) => new("test.svg", Encoding.UTF8.GetBytes(content));
+
+    private ISvgArtwork Load(string fileName) => _loader.Load(TestFiles.Load(fileName));
+
+    private SquareImage Render(string fileName, int size) => Render(TestFiles.Load(fileName), size);
+
+    private SquareImage Render(SvgSource source, int size)
     {
-        using ISvgArtwork artwork = _loader.Load(TestFiles.PathOf(fileName));
+        using ISvgArtwork artwork = _loader.Load(source);
         return artwork.Render(SquareFit.Create(artwork.Bounds, size), TimeSpan.Zero);
-    }
-
-    private static void AssertPixelsEqual(Image<Rgba32> expected, Image<Rgba32> actual)
-    {
-        Assert.Equal(expected.Size, actual.Size);
-        for (int y = 0; y < expected.Height; y++)
-        {
-            for (int x = 0; x < expected.Width; x++)
-                Assert.Equal(expected[x, y], actual[x, y]);
-        }
-    }
-
-    private static bool IsFullyTransparent(Image<Rgba32> image)
-    {
-        bool transparent = true;
-        image.ProcessPixelRows(accessor =>
-        {
-            for (int y = 0; y < accessor.Height && transparent; y++)
-            {
-                foreach (Rgba32 pixel in accessor.GetRowSpan(y))
-                    transparent &= pixel.A == Transparent;
-            }
-        });
-        return transparent;
     }
 }

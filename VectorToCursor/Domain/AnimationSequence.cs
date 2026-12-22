@@ -41,7 +41,7 @@ internal sealed class AnimationSequence
         if (_frameIndexes.TryGetValue(frame, out int index))
             return index;
         if (_frames.Count == MaximumFrameCount)
-            throw new CursorConversionException(string.Create(CultureInfo.InvariantCulture, $"The animation has more than {MaximumFrameCount:N0} different frames, but at most {MaximumFrameCount:N0} are supported. Use a lower --fps or a shorter animation."));
+            throw new CursorConversionException(string.Create(CultureInfo.InvariantCulture, $"The animation has more than {MaximumFrameCount:N0} different frames, but at most {MaximumFrameCount:N0} are supported. Use a lower frame rate or a shorter animation."));
 
         _frameIndexes.Add(frame, _frames.Count);
         _frames.Add(frame);

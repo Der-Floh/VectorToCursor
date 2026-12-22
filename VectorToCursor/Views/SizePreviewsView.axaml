@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia.Fluent"
+             xmlns:views="using:VectorToCursor.Views"
+             xmlns:vm="using:VectorToCursor.ViewModels"
+             x:Class="VectorToCursor.Views.SizePreviewsView"
+             x:DataType="vm:ConvertViewModel">
+
+    <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Classes="secondary wideOnly" Text="Hover a box to try the cursor as your pointer." TextWrapping="Wrap" VerticalAlignment="Center"/>
+            <RadioButton Grid.Column="1" Name="LightGroundOption" Theme="{StaticResource IconOptionTheme}" GroupName="PreviewGround" ToolTip.Tip="Light background" AutomationProperties.Name="Light background" IsCheckedChanged="GroundOption_IsCheckedChanged">
+                <ic:FluentIcon Icon="WeatherSunny" FontSize="16"/>
+            </RadioButton>
+            <RadioButton Grid.Column="2" Name="DarkGroundOption" Theme="{StaticResource IconOptionTheme}" GroupName="PreviewGround" ToolTip.Tip="Dark background" AutomationProperties.Name="Dark background" IsCheckedChanged="GroundOption_IsCheckedChanged">
+                <ic:FluentIcon Icon="WeatherMoon" FontSize="16"/>
+            </RadioButton>
+        </Grid>
+
+        <ThemeVariantScope Name="PreviewGround">
+            <ItemsControl ItemsSource="{Binding Previews}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel ItemSpacing="12" LineSpacing="12"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SizePreview">
+                        <views:SizePreviewView Artwork="{Binding $parent[ItemsControl].((vm:ConvertViewModel)DataContext).SelectedFile.Artwork}"
+                                               FrameRate="{Binding $parent[ItemsControl].((vm:ConvertViewModel)DataContext).FrameRate}"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ThemeVariantScope>
+
+        <HyperlinkButton Padding="0" Content="Change sizes" Command="{Binding ChangeSizesCommand}"/>
+    </StackPanel>
+
+</UserControl>

@@ -1,5 +1,3 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 using SkiaSharp;
 using Svg.Skia;
 using VectorToCursor.Domain;
@@ -32,16 +30,19 @@ internal sealed class SkiaSvgArtwork : ISvgArtwork
 
     public TimeSpan? LoopDuration { get; }
 
-    public Image<Rgba32> Render(SquareFit fit, TimeSpan time)
+    public SquareImage Render(SquareFit fit, TimeSpan time)
     {
         ArgumentNullException.ThrowIfNull(fit);
-        ObjectDisposedException.ThrowIf(_disposed, this);
 
-        SKPicture picture = PictureAt(time);
-        SKImageInfo info = new(fit.Size, fit.Size, SKColorType.Rgba8888, SKAlphaType.Premul);
-        using SKSurface surface = SKSurface.Create(info) ?? throw new InvalidOperationException($"SkiaSharp could not create a {fit.Size}x{fit.Size} px surface.");
-        Draw(surface.Canvas, fit, picture);
+        using SKSurface surface = SKSurface.Create(PremultipliedInfo(fit.Size, fit.Size)) ?? throw SurfaceFailure(fit.Size, fit.Size);
+        Draw(surface.Canvas, fit.Placement, time);
         return ReadUnpremultiplied(surface, fit.Size);
+    }
+
+    public void Draw(ArtworkPlacement placement, int width, int height, TimeSpan time, nint pixels, int rowBytes)
+    {
+        using SKSurface surface = SKSurface.Create(PremultipliedInfo(width, height), pixels, rowBytes) ?? throw SurfaceFailure(width, height);
+        Draw(surface.Canvas, placement, time);
     }
 
     public void Dispose()
@@ -64,23 +65,33 @@ internal sealed class SkiaSvgArtwork : ISvgArtwork
         return _svg.Picture ?? throw new InvalidOperationException("Svg.Skia produced no picture for the SVG.");
     }
 
-    private void Draw(SKCanvas canvas, SquareFit fit, SKPicture picture)
+    private void Draw(SKCanvas canvas, ArtworkPlacement placement, TimeSpan time)
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        SKPicture picture = PictureAt(time);
         canvas.Clear(SKColors.Transparent);
-        canvas.Translate((float)fit.OffsetX, (float)fit.OffsetY);
-        canvas.Scale((float)fit.Scale);
+        canvas.Translate((float)placement.OffsetX, (float)placement.OffsetY);
+        canvas.Scale((float)placement.Scale);
         // Keeps overflow="visible" content out of the margins around non-square artwork.
         canvas.ClipRect(SKRect.Create((float)Bounds.Width, (float)Bounds.Height));
         canvas.DrawPicture(picture);
     }
 
-    // Skia draws premultiplied; reading back unpremultiplied keeps anti-aliased edges from turning dark.
-    private static Image<Rgba32> ReadUnpremultiplied(SKSurface surface, int size)
-    {
-        using SKBitmap bitmap = new(new SKImageInfo(size, size, SKColorType.Rgba8888, SKAlphaType.Unpremul));
-        if (!surface.ReadPixels(bitmap.Info, bitmap.GetPixels(), bitmap.RowBytes, 0, 0))
-            throw new InvalidOperationException("SkiaSharp could not read back the rendered pixels.");
+    private static SKImageInfo PremultipliedInfo(int width, int height) => new(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
 
-        return Image.LoadPixelData<Rgba32>(bitmap.GetPixelSpan(), size, size);
+    private static InvalidOperationException SurfaceFailure(int width, int height) => new($"SkiaSharp could not create a {width}x{height} px surface.");
+
+    // Skia draws premultiplied; reading back unpremultiplied keeps anti-aliased edges from turning dark.
+    private static unsafe SquareImage ReadUnpremultiplied(SKSurface surface, int size)
+    {
+        SquareImage image = new(size);
+        SKImageInfo info = new(size, size, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        fixed (Rgba* pixels = image.Pixels)
+        {
+            if (!surface.ReadPixels(info, (nint)pixels, info.RowBytes, 0, 0))
+                throw new InvalidOperationException("SkiaSharp could not read back the rendered pixels.");
+        }
+        return image;
     }
 }

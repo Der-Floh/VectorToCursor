@@ -13,12 +13,22 @@ internal static class AniFrameLimit
     public const int MaximumImageOffset = ushort.MaxValue;
 
     private const int ImageCountOffset = 4;
-    private const int DirectoryHeaderSize = 6;
-    private const int DirectoryEntrySize = 16;
     private const int ImageOffsetInEntry = 12;
 
-    // The cursor directory stores each dimension in one byte, where 0 means 256.
-    private const int SizeStoredAsZero = 256;
+    /// <summary>Predicts the first image of a frame with BMP images that would start beyond the limit; their lengths only depend on their sizes.</summary>
+    public static FrameImage? FindBmpImageBeyondLimit(CursorSizes sizes)
+    {
+        ArgumentNullException.ThrowIfNull(sizes);
+
+        int offset = CursorDirectory.LengthFor(sizes.Values.Count);
+        foreach (int size in sizes.Values)
+        {
+            if (offset > MaximumImageOffset)
+                return new FrameImage(size, (uint)offset);
+            offset += BmpImage.LengthFor(size);
+        }
+        return null;
+    }
 
     /// <returns>The first image that starts beyond <see cref="MaximumImageOffset"/>, or <see langword="null"/> when all of them fit.</returns>
     public static FrameImage? FindImageBeyondLimit(ReadOnlySpan<byte> cursorFile)
@@ -26,10 +36,10 @@ internal static class AniFrameLimit
         int count = BinaryPrimitives.ReadUInt16LittleEndian(cursorFile[ImageCountOffset..]);
         for (int index = 0; index < count; index++)
         {
-            ReadOnlySpan<byte> entry = cursorFile.Slice(DirectoryHeaderSize + index * DirectoryEntrySize, DirectoryEntrySize);
+            ReadOnlySpan<byte> entry = cursorFile.Slice(CursorDirectory.LengthFor(index), CursorDirectory.EntrySize);
             uint offset = BinaryPrimitives.ReadUInt32LittleEndian(entry[ImageOffsetInEntry..]);
             if (offset > MaximumImageOffset)
-                return new FrameImage(entry[0] == 0 ? SizeStoredAsZero : entry[0], offset);
+                return new FrameImage(CursorDirectory.FromStoredDimension(entry[0]), offset);
         }
         return null;
     }
@@ -40,7 +50,7 @@ internal static class AniFrameLimit
         if (FindImageBeyondLimit(cursorFile) is not FrameImage image)
             return;
 
-        string advice = format == CursorImageFormat.Bmp ? "Use fewer or smaller --sizes, or --image-format png." : "Use fewer or smaller --sizes.";
+        string advice = format == CursorImageFormat.Bmp ? "Use fewer or smaller sizes, or PNG images." : "Use fewer or smaller sizes.";
         throw new CursorConversionException(string.Create(CultureInfo.InvariantCulture, $"Windows can't load this animated cursor: frame {frameIndex + 1} stores its {image.Size} px image at byte {image.Offset:N0}, but Windows refuses an image that starts 64 KB ({MaximumImageOffset + 1:N0} bytes) or more into its frame. {advice}"));
     }
 

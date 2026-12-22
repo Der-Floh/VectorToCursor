@@ -1,0 +1,8 @@
+<wnd:FAAppWindow xmlns="https://github.com/avaloniaui"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:wnd="using:FluentAvalonia.UI.Windowing"
+                 x:Class="VectorToCursor.Views.MainWindow"
+                 Title="Vector To Cursor"
+                 Width="1280" Height="880"
+                 MinWidth="350" MinHeight="480"
+                 WindowStartupLocation="CenterScreen"/>

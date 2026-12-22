@@ -41,4 +41,11 @@ internal sealed class AnimationTimeline
 
         return TimeSpan.FromTicks(LoopDuration.Ticks * index / FrameCount);
     }
+
+    public int IndexAt(TimeSpan elapsed)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(elapsed, TimeSpan.Zero);
+
+        return (int)(elapsed.Ticks % EffectiveDuration.Ticks * FrameRate.FramesPerSecond / TimeSpan.TicksPerSecond);
+    }
 }

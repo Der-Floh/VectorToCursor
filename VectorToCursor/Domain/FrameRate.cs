@@ -20,6 +20,8 @@ internal readonly record struct FrameRate
 
     public static FrameRate Default { get; } = new(30);
 
+    public static IReadOnlyList<FrameRate> All { get; } = [.. Enumerable.Range(1, JiffiesPerSecond).Where(IsValid).Reverse().Select(rate => new FrameRate(rate))];
+
     public int FramesPerSecond { get; }
 
     /// <summary>How long each frame is shown, in jiffies.</summary>

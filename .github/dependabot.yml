@@ -19,10 +19,19 @@ updates:
     commit-message:
       prefix: deps
     groups:
+      avalonia:
+        patterns:
+          - Avalonia
+          - Avalonia.*
+      microsoft-extensions:
+        patterns:
+          - Microsoft.Extensions.*
       skia:
         patterns:
           - SkiaSharp
           - SkiaSharp.*
+          - HarfBuzzSharp
+          - HarfBuzzSharp.*
           - Svg.Skia
       xunit:
         patterns:
