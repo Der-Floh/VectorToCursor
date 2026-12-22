@@ -1,0 +1,48 @@
+<Project>
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Browser" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Controls.ColorPicker" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
+    <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
+    <!-- DataGrid has its own release line; FluentAvalonia pulls it in. -->
+    <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="FluentAvaloniaUI" Version="3.1.0" />
+    <PackageVersion Include="FluentIcons.Avalonia.Fluent" Version="2.1.348" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
+    <PackageVersion Include="Svg.Skia" Version="5.2.5" />
+    <PackageVersion Include="Velopack" Version="1.2.161" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <!--
+    Avalonia asks for older versions of these than Svg.Skia needs. Each native library must have the version of its managed
+    package, or the app crashes at its first call into it, so they are pinned together.
+  -->
+  <ItemGroup>
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.macOS" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Win32" Version="4.159.0" />
+    <PackageVersion Include="HarfBuzzSharp" Version="14.4.0" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="14.4.0" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.macOS" Version="14.4.0" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.WebAssembly" Version="14.4.0" />
+    <PackageVersion Include="HarfBuzzSharp.NativeAssets.Win32" Version="14.4.0" />
+  </ItemGroup>
+
+</Project>

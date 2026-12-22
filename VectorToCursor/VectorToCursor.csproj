@@ -1,37 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <ApplicationIcon>../Assets/icon.ico</ApplicationIcon>
-    <PublishAot>true</PublishAot>
-    <InvariantGlobalization>true</InvariantGlobalization>
-    <IlcTreatWarningsAsErrors>false</IlcTreatWarningsAsErrors>
-    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <TargetFramework>net10.0</TargetFramework>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.0.0</Version>
-    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SixLabors.ImageSharp" Version="4.1.4" />
-    <PackageReference Include="SkiaSharp" Version="4.159.0" />
-    <PackageReference Include="Svg.Skia" Version="5.2.5" />
-    <PackageReference Include="System.CommandLine" Version="2.0.14" />
-    <PackageReference Include="Velopack" Version="1.2.161" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="vtc;vtc.cmd" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="Svg.Skia" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="VectorToCursor.Tests" />
   </ItemGroup>
-
-  <Target Name="StripPdbsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
-    <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
-    </ItemGroup>
-  </Target>
 
 </Project>

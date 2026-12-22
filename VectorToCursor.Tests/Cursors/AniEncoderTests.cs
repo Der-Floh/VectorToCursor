@@ -99,14 +99,6 @@ public sealed class AniEncoderTests
         Assert.Throws<ArgumentException>(() => Encode(new AnimationSequence()));
     }
 
-    [Fact]
-    public void Encode_ReadOnlyStream_Throws()
-    {
-        using MemoryStream stream = new([], writable: false);
-
-        Assert.Throws<ArgumentException>(() => new AniEncoder().Encode(Sequence((A, 2)), stream));
-    }
-
     private static AnimationSequence Sequence(params (byte[] Frame, int Jiffies)[] shown)
     {
         AnimationSequence sequence = new();
@@ -115,10 +107,5 @@ public sealed class AniEncoderTests
         return sequence;
     }
 
-    private static byte[] Encode(AnimationSequence sequence)
-    {
-        using MemoryStream stream = new();
-        new AniEncoder().Encode(sequence, stream);
-        return stream.ToArray();
-    }
+    private static byte[] Encode(AnimationSequence sequence) => new AniEncoder().Encode(sequence);
 }

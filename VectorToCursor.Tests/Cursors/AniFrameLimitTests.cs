@@ -34,6 +34,18 @@ public sealed class AniFrameLimitTests
     }
 
     [Fact]
+    public void FindBmpImageBeyondLimit_FindsTheSameImageAsInTheEncodedCursor()
+    {
+        IReadOnlyList<CursorFrame> frames = [.. CursorSizes.Default.Values.Select(size => new CursorFrame(new SquareImage(size), new PixelHotspot(0, 0)))];
+        byte[] cursor = new CurEncoder().Encode(frames, CursorImageFormat.Bmp);
+
+        AniFrameLimit.FrameImage? predicted = AniFrameLimit.FindBmpImageBeyondLimit(CursorSizes.Default);
+
+        Assert.NotNull(predicted);
+        Assert.Equal(AniFrameLimit.FindImageBeyondLimit(cursor), predicted);
+    }
+
+    [Fact]
     public void EnsureFits_EveryImageStartsWithin64KB_DoesNotThrow()
     {
         byte[] cursor = CursorDirectory((32, 38), (128, 65_535));
@@ -53,8 +65,8 @@ public sealed class AniFrameLimitTests
 
         Assert.Contains("frame 3 stores its 128 px image at byte 68,998", exception.Message);
         Assert.Contains("65,536 bytes", exception.Message);
-        Assert.Contains("Use fewer or smaller --sizes", exception.Message);
-        Assert.Equal(suggestsPng, exception.Message.Contains("--image-format png", StringComparison.Ordinal));
+        Assert.Contains("Use fewer or smaller sizes", exception.Message);
+        Assert.Equal(suggestsPng, exception.Message.Contains("PNG", StringComparison.Ordinal));
     }
 
     private static byte[] CursorDirectory(params (byte Width, uint Offset)[] images)

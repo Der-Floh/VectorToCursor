@@ -68,4 +68,30 @@ public sealed class AnimationTimelineTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() => timeline.TimeOf(index));
     }
+
+    // At 10 frames per second, a loop of 250 ms plays as 3 frames in 300 ms.
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(99, 0)]
+    [InlineData(100, 1)]
+    [InlineData(299, 2)]
+    [InlineData(300, 0)]
+    [InlineData(1_450, 2)]
+    public void IndexAt_RepeatsTheFramesForAsLongAsTheyPlay(int elapsedMilliseconds, int expectedIndex)
+    {
+        AnimationTimeline timeline = AnimationTimeline.Create(TimeSpan.FromMilliseconds(250), new FrameRate(10));
+
+        Assert.Equal(expectedIndex, timeline.IndexAt(TimeSpan.FromMilliseconds(elapsedMilliseconds)));
+    }
+
+    [Fact]
+    public void IndexAt_EveryFrameRate_StaysWithinTheLoop()
+    {
+        Assert.All(FrameRate.All, frameRate =>
+        {
+            AnimationTimeline timeline = AnimationTimeline.Create(TimeSpan.FromMilliseconds(1_234), frameRate);
+
+            Assert.Equal(timeline.FrameCount - 1, timeline.IndexAt(timeline.EffectiveDuration - TimeSpan.FromTicks(1)));
+        });
+    }
 }

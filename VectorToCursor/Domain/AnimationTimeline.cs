@@ -41,4 +41,12 @@ internal sealed class AnimationTimeline
 
         return TimeSpan.FromTicks(LoopDuration.Ticks * index / FrameCount);
     }
+
+    /// <summary>The frame that a cursor which has looped for <paramref name="elapsed"/> shows.</summary>
+    public int IndexAt(TimeSpan elapsed)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(elapsed, TimeSpan.Zero);
+
+        return (int)(elapsed.Ticks % EffectiveDuration.Ticks * FrameRate.FramesPerSecond / TimeSpan.TicksPerSecond);
+    }
 }

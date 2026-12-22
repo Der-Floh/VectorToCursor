@@ -63,7 +63,7 @@ public sealed class AnimationSequenceTests
         CursorConversionException exception = Assert.Throws<CursorConversionException>(() => sequence.Add(BitConverter.GetBytes(-1), 2));
 
         Assert.Contains("more than 1,800 different frames", exception.Message);
-        Assert.Contains("--fps", exception.Message);
+        Assert.Contains("lower frame rate", exception.Message);
     }
 
     [Fact]

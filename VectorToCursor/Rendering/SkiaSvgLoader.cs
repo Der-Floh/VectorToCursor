@@ -1,4 +1,3 @@
-using SkiaSharp;
 using Svg;
 using Svg.Model;
 using Svg.Model.Services;
@@ -21,50 +20,54 @@ internal sealed class SkiaSvgLoader : ISvgLoader
         SvgDocument.ResolveExternalElements = ExternalType.Local;
     }
 
-    public ISvgArtwork Load(string path)
+    public ISvgArtwork Load(SvgSource source)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(source);
 
-        SvgDocument document = Open(path);
-        ArtworkBounds bounds = ResolveBounds(document, path);
+        SvgDocument document = Open(source);
+        ArtworkBounds bounds = ResolveBounds(document);
         NormalizeViewport(document, bounds);
-        TimeSpan? loopDuration = PrepareAnimations(document, path);
-        return CreateArtwork(document, bounds, loopDuration, path);
+        TimeSpan? loopDuration = PrepareAnimations(document);
+        return CreateArtwork(document, bounds, loopDuration);
     }
 
-    private static SvgDocument Open(string path)
+    private static SvgDocument Open(SvgSource source)
     {
         SvgParameters parameters = new(Entities: null, Css: null, LoadOptions: new SvgDocumentLoadOptions { ExternalResources = SvgExternalResourcePolicy.SameOrigin });
         try
         {
+            using MemoryStream content = new(source.Content, writable: false);
             // Capturing the compatibility style state would freeze every animation of an SVG that has both a <style> and a <use>.
-            return SvgService.Open(path, parameters, captureCompatibilityStyleState: false) ?? throw new CursorConversionException($"'{path}' could not be read as an SVG file.");
+            SvgDocument document = SvgService.Open(content, parameters, captureCompatibilityStyleState: false) ?? throw new CursorConversionException("The file could not be read as an SVG.");
+            if (source.LocalPath is not null)
+                document.BaseUri = new Uri(source.LocalPath);
+            return document;
         }
         catch (Exception exception) when (IsParserFailure(exception))
         {
-            throw new CursorConversionException($"'{path}' is not a valid SVG file: {exception.Message}", exception);
+            throw new CursorConversionException($"The file is not a valid SVG: {exception.Message}", exception);
         }
     }
 
-    private static ArtworkBounds ResolveBounds(SvgDocument document, string path)
+    private static ArtworkBounds ResolveBounds(SvgDocument document)
     {
         if (document.Transforms is { Count: > 0 })
-            throw new CursorConversionException($"'{path}' has a transform on its root <svg> element, which is not supported. Move it onto a <g> element around the content.");
+            throw new CursorConversionException("The root <svg> element has a transform, which is not supported. Move it onto a <g> element around the content.");
 
         SvgViewBox viewBox = document.ViewBox;
         if (!viewBox.Equals(SvgViewBox.Empty))
             return viewBox is { Width: > 0, Height: > 0 }
                 ? new ArtworkBounds(viewBox.MinX, viewBox.MinY, viewBox.Width, viewBox.Height)
-                : throw new CursorConversionException($"'{path}' has an invalid viewBox: its width and height must be positive.");
+                : throw new CursorConversionException("The viewBox is invalid: its width and height must be positive.");
 
         if (document.Width.Type == SvgUnitType.Percentage || document.Height.Type == SvgUnitType.Percentage)
-            throw new CursorConversionException($"'{path}' needs a viewBox or an absolute width and height to define its coordinate system.");
+            throw new CursorConversionException("The SVG needs a viewBox, or an absolute width and height, to define its coordinate system.");
 
         // Without a viewBox, SVG user units are pixels; GetDimensions converts mm, pt and friends at 96 DPI.
         ShimSkiaSharp.SKSize size = SvgService.GetDimensions(document);
         return size is { Width: > 0, Height: > 0 }
             ? new ArtworkBounds(0, 0, size.Width, size.Height)
-            : throw new CursorConversionException($"'{path}' has an empty width or height.");
+            : throw new CursorConversionException("The width and height of the SVG must be positive.");
     }
 
     // A viewport exactly as large as the viewBox makes the picture draw plain SVG coordinates, shifted by the viewBox origin.
@@ -76,37 +79,30 @@ internal sealed class SkiaSvgLoader : ISvgLoader
     }
 
     // Svg.Skia's engine only plays SMIL, so CSS animations are turned into SMIL first; the loop then covers both kinds.
-    private static TimeSpan? PrepareAnimations(SvgDocument document, string path)
+    private static TimeSpan? PrepareAnimations(SvgDocument document)
     {
         // The engine finds animated elements by their position below the root; a wrapped root would silently stop all animation.
         if (document.Parent is not null)
             throw new InvalidOperationException("SVG documents must be loaded through SvgService so that their root has no parent.");
 
-        try
-        {
-            CssAnimationTranslator.Translate(document);
-            return AnimationLoop.Calculate(SmilTimingReader.ReadAndNormalize(document));
-        }
-        catch (CursorConversionException exception)
-        {
-            throw new CursorConversionException($"'{path}': {exception.Message}", exception);
-        }
+        CssAnimationTranslator.Translate(document);
+        return AnimationLoop.Calculate(SmilTimingReader.ReadAndNormalize(document));
     }
 
-    private static SkiaSvgArtwork CreateArtwork(SvgDocument document, ArtworkBounds bounds, TimeSpan? loopDuration, string path)
+    private static SkiaSvgArtwork CreateArtwork(SvgDocument document, ArtworkBounds bounds, TimeSpan? loopDuration)
     {
         SKSvg svg = new();
         try
         {
             // Otherwise a blocked or missing <image> is drawn as a placeholder glyph inside the cursor.
             svg.Settings.EnableBrokenImagePlaceholders = false;
-            _ = svg.FromSvgDocument(document) ?? throw new CursorConversionException($"'{path}' could not be rendered.");
+            _ = svg.FromSvgDocument(document) ?? throw new CursorConversionException("The SVG could not be rendered.");
             return new SkiaSvgArtwork(svg, bounds, svg.HasAnimations ? loopDuration : null);
         }
         catch (Exception exception) when (IsParserFailure(exception))
         {
             svg.Dispose();
-            throw new CursorConversionException($"'{path}' could not be rendered: {exception.Message}", exception);
+            throw new CursorConversionException($"The SVG could not be rendered: {exception.Message}", exception);
         }
         catch
         {

@@ -6,5 +6,5 @@ namespace VectorToCursor.Rendering;
 internal interface ISvgLoader
 {
     /// <exception cref="CursorConversionException">The file is not a usable SVG.</exception>
-    ISvgArtwork Load(string path);
+    ISvgArtwork Load(SvgSource source);
 }

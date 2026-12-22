@@ -46,8 +46,6 @@ internal sealed class AniFile
     public IReadOnlyList<AnimationStep> Steps =>
         [.. Enumerable.Range(0, Header[2]).Select(step => new AnimationStep(Sequence?[step] ?? step, Rates?[step] ?? Jiffies))];
 
-    public static AniFile Read(string path) => Parse(File.ReadAllBytes(path));
-
     public static AniFile Parse(byte[] bytes)
     {
         AssertChunkHeader(bytes, 0, "RIFF", bytes.Length - ChunkHeaderSize);
