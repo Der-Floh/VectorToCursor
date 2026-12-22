@@ -1,0 +1,78 @@
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+.avalonia-splash {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: #f3f3f3;
+  color: rgba(0, 0, 0, 0.9);
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', sans-serif;
+  pointer-events: none;
+}
+
+.avalonia-splash h1 {
+  margin: 0;
+  padding: 0 1rem;
+  font-size: 2rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.avalonia-splash p {
+  margin: 0.5rem 0 0;
+}
+
+.splash-icon {
+  width: 160px;
+  height: 160px;
+  margin-bottom: 1.5rem;
+  overflow: visible;
+}
+
+.splash-cursor {
+  animation: visit-nodes 3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes visit-nodes {
+  0%, 20% {
+    transform: translate(0, 0);
+  }
+
+  33%, 53% {
+    transform: translate(-280px, 320px);
+  }
+
+  67%, 87% {
+    transform: translate(200px, 560px);
+  }
+
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-cursor {
+    animation: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .avalonia-splash {
+    background: #202020;
+    color: #ffffff;
+  }
+}
+
+.avalonia-splash.splash-close {
+  display: none;
+  opacity: 0;
+  transition: opacity 200ms, display 200ms;
+}
